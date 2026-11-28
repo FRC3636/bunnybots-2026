@@ -27,10 +27,12 @@ object TunerConstants {
     // When using closed-loop control, the drive motor uses the control
     // output type specified by SwerveModuleConstants.DriveMotorClosedLoopOutput
     val driveGains: Slot0Configs? = Slot0Configs()
-//        .withKP(0.1).withKI(0.0).withKD(0.0)
+//        .withKP(0.1).withKI(0.0).withKD(0.0) // default
 //        .withKS(0.0).withKV(0.124).withKA(0.0)
-        .withKP(0.75).withKI(0.0).withKD(0.0)
-        .withKS(0.19991).withKV(0.63508).withKA(0.07864)
+//        .withKP(0.75).withKI(0.0).withKD(0.0) // 2025
+//        .withKS(0.19991).withKV(0.63508).withKA(0.07864)
+        .withKP(0.1).withKI(0.0).withKD(0.0) // velocity raptors
+        .withKS(0.1653).withKV(0.12336).withKA(0.017048);
 
     // The closed-loop output type to use for the steer motors;
     // This affects the PID/FF gains for the steer motors

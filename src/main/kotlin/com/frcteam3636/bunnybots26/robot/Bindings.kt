@@ -30,9 +30,9 @@ fun configureBindings() {
 
     /* main bindings */
 
-//    controller.rightTrigger().whileTrue(
-//        Drivetrain.alignWithAutopilot(Drivetrain.Constants.ALIGN_TARGET)
-//    )
+    controller.rightTrigger().whileTrue(
+        Drivetrain.alignToClosestPOI()
+    )
 
     /*  default commands   */
 
