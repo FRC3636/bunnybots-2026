@@ -136,16 +136,16 @@ object Drivetrain : Subsystem {
             val vectorToTarget =
                 (PoseEstimator.inputs.estimatedPose.translation - target.reference.translation).toVector()
             // If we are moving away from the target, stop the robot immediately
-            val adjustedChassisSpeeds = inputs.chassisSpeeds.apply { // do not know if this mod
-                if (vectorToTarget.dot(velocityVector) <= 0) {
-                    vxMetersPerSecond = 0.0
-                    vyMetersPerSecond = 0.0
-                }
+            val movingAway = vectorToTarget.dot(velocityVector) >= 0
+            val chassisSpeedsForAutopilot = when (movingAway) {
+                true -> ChassisSpeeds(0.0, 0.0, inputs.chassisSpeeds.omegaRadiansPerSecond)
+                else -> inputs.chassisSpeeds
             }
 
             autoPilot = Autopilot(autoPilotProfile.withErrorXY(target.tolerance))
 
-            val output = autoPilot.calculate(PoseEstimator.inputs.estimatedPose, inputs.chassisSpeeds, target)
+//            val output = autoPilot.calculate(PoseEstimator.inputs.estimatedPose, inputs.chassisSpeeds, target)
+            val output = autoPilot.calculate(PoseEstimator.inputs.estimatedPose, chassisSpeedsForAutopilot, target) // untested logic (should work in theory)
 
             val rotationOutput =
                 autoPilotRotationPID.calculate(
@@ -169,18 +169,33 @@ object Drivetrain : Subsystem {
             .finallyDo { -> io.setDesiredStates(BRAKE_POSITION) }
     }
 
-    fun autoAlign(targetPose: Translation2d, distance: Distance): Command {
+    fun autoAlign(targetPose: Translation2d, distance: Distance): Command = Commands.defer({
         val currentPose = PoseEstimator.inputs.estimatedPose
-        val robotToTargetDistance = sqrt((targetPose.y - currentPose.y).pow(2) + (currentPose.x + currentPose.x).pow(2))
-        val distanceRatio = distance / robotToTargetDistance
-        val endTranslation = Translation2d(-(targetPose.x - currentPose.x) * distanceRatio.inMeters() + targetPose.x, -(targetPose.y - currentPose.y) * distanceRatio.inMeters() + targetPose.y)
-        val endRotation = atan2(currentPose.y - targetPose.y, currentPose.x - targetPose.x)
-        return alignWithAutopilot (
+        val robotToTarget = targetPose - currentPose.translation
+        val currentDistance = robotToTarget.norm
+        val unitToTarget = when {
+            currentDistance< 0.01 -> Translation2d(currentPose.rotation.cos, currentPose.rotation.sin)
+            else -> robotToTarget / currentDistance
+        }
+        val endTranslation = targetPose - unitToTarget * distance.inMeters()
+        val endRotation = unitToTarget.angle
+
+        alignWithAutopilot (
             APTargetWithTolerance (
-                Pose2d( endTranslation, Rotation2d(endRotation.radians) )
+                Pose2d(endTranslation, Rotation2d(endRotation.radians))
             )
         )
-    }
+    }, emptySet())
+
+    fun alignToClosestPOI(): Command = Commands.defer({
+
+        val distance = 0.5.meters // TODO() make logic for this when we have an elevator
+
+        val pointsOfInterest = Constants.POIS
+        val currentTranslation = PoseEstimator.inputs.estimatedPose.translation
+        val closest = pointsOfInterest.minBy { (it - currentTranslation).norm }
+        autoAlign(closest, distance)
+    }, emptySet())
 
     fun alignAndFlip(target: APTarget, flipH: Boolean, flipV: Boolean): Command {
         var transformedTarget = target
@@ -376,6 +391,17 @@ object Drivetrain : Subsystem {
 
         val ALIGN_TARGET = APTargetWithTolerance(
             Pose2d(Translation2d(15.meters, 3.98.meters), Rotation2d.kZero)
+        )
+
+        val POIS = listOf(
+            Translation2d(1.007.meters, 4.013.meters),
+            Translation2d(3.750.meters, 0.418.meters),
+            Translation2d(8.363.meters, 0.428.meters),
+            Translation2d(12.968.meters, 0.437.meters),
+            Translation2d(15.728.meters, 4.0217.meters),
+            Translation2d(12.967.meters, 7.578.meters),
+            Translation2d(8.374.meters, 7.606.meters),
+            Translation2d(3.760.meters, 7.603.meters),
         )
     }
 }
