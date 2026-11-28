@@ -136,7 +136,8 @@ object Drivetrain : Subsystem {
             val vectorToTarget =
                 (PoseEstimator.inputs.estimatedPose.translation - target.reference.translation).toVector()
             // If we are moving away from the target, stop the robot immediately
-            val movingAway = vectorToTarget.dot(velocityVector) >= 0
+            val movingAway = vectorToTarget.dot(velocityVector) <= 0
+
             val chassisSpeedsForAutopilot = when (movingAway) {
                 true -> ChassisSpeeds(0.0, 0.0, inputs.chassisSpeeds.omegaRadiansPerSecond)
                 else -> inputs.chassisSpeeds
@@ -177,6 +178,7 @@ object Drivetrain : Subsystem {
             currentDistance< 0.01 -> Translation2d(currentPose.rotation.cos, currentPose.rotation.sin)
             else -> robotToTarget / currentDistance
         }
+
         val endTranslation = targetPose - unitToTarget * distance.inMeters()
         val endRotation = unitToTarget.angle
 
