@@ -6,7 +6,9 @@ import com.ctre.phoenix6.StatusSignalCollection
 import com.frcteam3636.bunnybots26.AutoModes
 import com.frcteam3636.bunnybots26.Dashboard
 import com.frcteam3636.bunnybots26.Diagnostics
+import com.frcteam3636.bunnybots26.subsystems.drivetrain.Cool
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain
+import com.frcteam3636.bunnybots26.subsystems.drivetrain.Test
 import com.frcteam3636.bunnybots26.subsystems.intake.Intake
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
 import com.frcteam3636.version.BUILD_DATE
@@ -180,6 +182,8 @@ object Robot : LoggedRobot() {
             lastSelectedAuto = selectedAuto
             autoCommand = when (selectedAuto) {
                 AutoModes.None -> Commands.none()
+                AutoModes.Test -> Test.getPath(true, false)
+                AutoModes.Cool -> Cool.getPath(false, false)
             }
         }
     }

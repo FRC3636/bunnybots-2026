@@ -68,29 +68,28 @@ fun configureBindings() {
 
     /* dev bindings */
 
-    if (Preferences.getBoolean("DeveloperMode", false)) {
-        controllerDev.leftBumper().onTrue(
-            Commands.runOnce(SignalLogger::start)
-                .andThen(StatusLogger::start)
-                .andThen(Commands.runOnce({println("Starting Logging")}))
+    controllerDev.leftBumper().onTrue(
+        Commands.runOnce(SignalLogger::start)
+            .andThen(StatusLogger::start)
+            .andThen(Commands.runOnce({println("Starting Logging")}))
+    )
+    controllerDev.rightBumper().onTrue(
+        Commands.runOnce(SignalLogger::stop)
+        .andThen(StatusLogger::stop)
+        .andThen(Commands.runOnce({println("Stopping Logging")})
         )
-        controllerDev.rightBumper().onTrue(
-            Commands.runOnce(SignalLogger::stop)
-            .andThen(StatusLogger::stop)
-            .andThen(Commands.runOnce({println("Stopping Logging")})
-            )
-        )
+    )
 
-        controllerDev.y().whileTrue(Drivetrain.sysIdQuasistaticSpin(SysIdRoutine.Direction.kForward))
-        controllerDev.a().whileTrue(Drivetrain.sysIdQuasistaticSpin(SysIdRoutine.Direction.kReverse))
-        controllerDev.b().whileTrue(Drivetrain.sysIdDynamicSpin(SysIdRoutine.Direction.kForward))
-        controllerDev.x().whileTrue(Drivetrain.sysIdDynamicSpin(SysIdRoutine.Direction.kReverse))
+    controllerDev.y().whileTrue(Drivetrain.sysIdQuasistaticSpin(SysIdRoutine.Direction.kForward))
+    controllerDev.a().whileTrue(Drivetrain.sysIdQuasistaticSpin(SysIdRoutine.Direction.kReverse))
+    controllerDev.b().whileTrue(Drivetrain.sysIdDynamicSpin(SysIdRoutine.Direction.kForward))
+    controllerDev.x().whileTrue(Drivetrain.sysIdDynamicSpin(SysIdRoutine.Direction.kReverse))
 
-        controllerDev.povUp().whileTrue(Drivetrain.sysIdQuasistatic(SysIdRoutine.Direction.kForward))
-        controllerDev.povDown().whileTrue(Drivetrain.sysIdQuasistatic(SysIdRoutine.Direction.kReverse))
-        controllerDev.povRight().whileTrue(Drivetrain.sysIdDynamic(SysIdRoutine.Direction.kForward))
-        controllerDev.povLeft().whileTrue(Drivetrain.sysIdDynamic(SysIdRoutine.Direction.kReverse))
+    controllerDev.povUp().whileTrue(Drivetrain.sysIdQuasistatic(SysIdRoutine.Direction.kForward))
+    controllerDev.povDown().whileTrue(Drivetrain.sysIdQuasistatic(SysIdRoutine.Direction.kReverse))
+    controllerDev.povRight().whileTrue(Drivetrain.sysIdDynamic(SysIdRoutine.Direction.kForward))
+    controllerDev.povLeft().whileTrue(Drivetrain.sysIdDynamic(SysIdRoutine.Direction.kReverse))
 
-        joystickDev.button(1).whileTrue(Drivetrain.calculateWheelRadius())
-    }
+    joystickDev.button(1).whileTrue(Drivetrain.calculateWheelRadius())
+
 }

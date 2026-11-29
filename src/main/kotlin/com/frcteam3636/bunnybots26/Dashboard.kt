@@ -23,4 +23,6 @@ object Dashboard {
 
 enum class AutoModes(val autoName: String, val developerAuto: Boolean = false) {
     None("None"),
+    Test("Test"),
+    Cool("Cool"),
 }

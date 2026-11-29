@@ -72,7 +72,7 @@ class DrivetrainIOReal(override val modules: PerCorner<SwerveModule>) : Drivetra
 
     private val gyroConfig: MountPoseConfigs =
         MountPoseConfigs()
-            .withMountPoseYaw(180.0)
+            .withMountPoseYaw(0.0)
             .withMountPosePitch(0.0)
             .withMountPoseRoll(0.0)
     override val gyro = GyroPigeon(Pigeon2(CTREDeviceId.PigeonGyro).apply{gyroConfig})

@@ -61,7 +61,15 @@ object Drivetrain : Subsystem {
                     MODULE_POSITIONS.zip(Constants.MODULE_CAN_IDS).mapWithCorner { (corner, ids), driveCorner ->
                         val (driveId, turnId, encoderId) = ids
                         Mk5nSwerveModule(
-                            DrivingTalon(driveId, inverted = (driveCorner != DrivetrainCorner.FRONT_RIGHT)),
+                            DrivingTalon(
+                                driveId, // TODO() Ensure this reversing does not affect odometry negatively
+                                inverted = when (driveCorner) {
+                                    DrivetrainCorner.FRONT_LEFT -> true
+                                    DrivetrainCorner.FRONT_RIGHT -> false
+                                    DrivetrainCorner.BACK_LEFT -> true
+                                    DrivetrainCorner.BACK_RIGHT -> false
+                                }
+                            ),
                             TurningTalon(turnId, encoderId, corner.magnetOffset),
                             corner.position.rotation
                         )
@@ -118,17 +126,17 @@ object Drivetrain : Subsystem {
 
 
     val autoPilotConstraints: APConstraints =
-        APConstraints().withVelocity(7.0).withAcceleration(10.0).withJerk(5.0)
+        APConstraints().withVelocity(154.0).withAcceleration(200.0).withJerk(100.0) // TODO() Find out why these numbers are not accurate
 
     val autoPilotProfile: APProfile =
         APProfile(autoPilotConstraints)
-            .withErrorXY(15.centimeters)
+            .withErrorXY(10.centimeters)
             .withErrorTheta(5.degrees)
-            .withBeelineRadius(40.centimeters)
+//            .withBeelineRadius(10.centimeters)
 
     var autoPilot = Autopilot(autoPilotProfile)
 
-    val autoPilotRotationPID = PIDController(PIDGains(2.0, 0.0, 0.05)).apply { enableContinuousInput(0.0, TAU) }
+    val autoPilotRotationPID = PIDController(PIDGains(3.0, 0.0, 0.05)).apply { enableContinuousInput(0.0, TAU) }
 
     fun alignWithAutopilot(target: APTargetWithTolerance): Command {
         return run {
@@ -145,8 +153,7 @@ object Drivetrain : Subsystem {
 
             autoPilot = Autopilot(autoPilotProfile.withErrorXY(target.tolerance))
 
-//            val output = autoPilot.calculate(PoseEstimator.inputs.estimatedPose, inputs.chassisSpeeds, target)
-            val output = autoPilot.calculate(PoseEstimator.inputs.estimatedPose, chassisSpeedsForAutopilot, target) // untested logic (should work in theory)
+            val output = autoPilot.calculate(PoseEstimator.inputs.estimatedPose, chassisSpeedsForAutopilot, target)
 
             val rotationOutput =
                 autoPilotRotationPID.calculate(
@@ -191,7 +198,7 @@ object Drivetrain : Subsystem {
 
     fun alignToClosestPOI(): Command = Commands.defer({
 
-        val distance = 0.5.meters // TODO() make logic for this when we have an elevator
+        val distance = 1.meters // TODO() make logic for this when we have an elevator
 
         val pointsOfInterest = Constants.POIS
         val currentTranslation = PoseEstimator.inputs.estimatedPose.translation
