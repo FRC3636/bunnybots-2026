@@ -130,7 +130,7 @@ object Drivetrain : Subsystem {
 
     val autoPilotProfile: APProfile =
         APProfile(autoPilotConstraints)
-            .withErrorXY(10.centimeters)
+//            .withErrorXY(10.centimeters) // This could be misleading because in alignWithAutopilot we override the value with the target's tolerance
             .withErrorTheta(5.degrees)
 //            .withBeelineRadius(10.centimeters)
 
@@ -138,44 +138,43 @@ object Drivetrain : Subsystem {
 
     val autoPilotRotationPID = PIDController(PIDGains(3.0, 0.0, 0.05)).apply { enableContinuousInput(0.0, TAU) }
 
-    fun alignWithAutopilot(target: APTargetWithTolerance): Command {
-        return run {
-            val velocityVector = inputs.chassisSpeedsField.translation2dPerSecond.toVector()
-            val vectorToTarget =
-                (PoseEstimator.inputs.estimatedPose.translation - target.reference.translation).toVector()
-            // If we are moving away from the target, stop the robot immediately
-            val movingAway = vectorToTarget.dot(velocityVector) <= 0
 
+    fun alignWithAutopilot(target: APTargetWithTolerance): Command = Commands.defer({
+        Commands.run({
+            val velocityVector = inputs.chassisSpeedsField.translation2dPerSecond.toVector()
+            val vectorToTarget = (PoseEstimator.inputs.estimatedPose.translation - target.reference.translation).toVector()
+            val offset = target.reference.translation - PoseEstimator.inputs.estimatedPose.translation // for logging
+            // If we are moving away from the target, stop the robot immediately
+            val movingAway = vectorToTarget.dot(velocityVector) >= 0 // <=0?
             val chassisSpeedsForAutopilot = when (movingAway) {
                 true -> ChassisSpeeds(0.0, 0.0, inputs.chassisSpeeds.omegaRadiansPerSecond)
                 else -> inputs.chassisSpeeds
             }
-
             autoPilot = Autopilot(autoPilotProfile.withErrorXY(target.tolerance))
-
             val output = autoPilot.calculate(PoseEstimator.inputs.estimatedPose, chassisSpeedsForAutopilot, target)
-
             val rotationOutput =
                 autoPilotRotationPID.calculate(
                     PoseEstimator.inputs.thylakoid.radians,
                     output.targetAngle.radians
                 )
-
-            io.setDesiredSpeeds(ChassisSpeeds.fromFieldRelativeSpeeds(
-                output.vx,
-                output.vy,
-                rotationOutput.radiansPerSecond,
-                PoseEstimator.inputs.thylakoid
-            ))
-
+            io.setDesiredSpeeds(
+                ChassisSpeeds.fromFieldRelativeSpeeds(
+                    output.vx,
+                    output.vy,
+                    rotationOutput.radiansPerSecond,
+                    PoseEstimator.inputs.thylakoid
+                )
+            )
+            Logger.recordOutput("Drivetrain/Auto/OffsetNorm", offset.norm)
+            Logger.recordOutput("Drivetrain/Auto/EstimatedPose", PoseEstimator.inputs.estimatedPose)
             Logger.recordOutput("Drivetrain/Auto/Output", output)
             Logger.recordOutput("Drivetrain/Auto/RotationOutput", rotationOutput)
             Logger.recordOutput("Drivetrain/Auto/Target", target.reference)
             Logger.recordOutput("Drivetrain/Auto/TargetEndVelocity", target.velocity)
-        }
+        })
             .until { autoPilot.atTarget(PoseEstimator.inputs.estimatedPose, target) }
             .finallyDo { -> io.setDesiredStates(BRAKE_POSITION) }
-    }
+    }, emptySet())
 
     fun autoAlign(targetPose: Translation2d, distance: Distance): Command = Commands.defer({
         val currentPose = PoseEstimator.inputs.estimatedPose
@@ -410,7 +409,7 @@ object Drivetrain : Subsystem {
             Translation2d(15.728.meters, 4.0217.meters),
             Translation2d(12.967.meters, 7.578.meters),
             Translation2d(8.374.meters, 7.606.meters),
-            Translation2d(3.760.meters, 7.603.meters),
+            Translation2d(3.760.meters, 7.603.meters),  
         )
     }
 }

@@ -4,6 +4,7 @@ import com.frcteam3636.bunnybots26.robot.Robot.odometryLock
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator.FIELD_LAYOUT
 import com.frcteam3636.bunnybots26.utils.math.degrees
+import com.frcteam3636.bunnybots26.utils.math.inMeters
 import com.frcteam3636.bunnybots26.utils.math.inSeconds
 import com.frcteam3636.bunnybots26.utils.math.meters
 import com.frcteam3636.bunnybots26.utils.math.radians
@@ -53,7 +54,7 @@ class PoseEstimatorIOReal : PoseEstimatorIO {
             Drivetrain.inputs.measuredPositions.toTypedArray(),
             Pose2d.kZero,
             VecBuilder.fill(0.02, 0.02, 0.005),
-            VecBuilder.fill(0.0, 0.0, 0.0) //TODO("Tune")
+            VecBuilder.fill(0.15, 0.15, 0.15) // I have this right now not trusting camera very much, which relies on good wheel odom TODO("Tune")
         )
     }
     private val modulePositions = Array(4) { SwerveModulePosition() }
@@ -122,12 +123,13 @@ class PoseEstimatorIOReal : PoseEstimatorIO {
             io.updateInputs(ins)
             Logger.processInputs("Vision/$name", ins)
             inputs.observedTags += ins.observedTags
+            val margin = 0.2.meters
             for (m in ins.measurements) {
                 when {
                     m.isLowQuality -> reject(inputs, m)
                     m.pose.x < 0.0 || m.pose.y < 0.0 -> reject(inputs, m)
-                    m.pose.x == 0.0 && m.pose.y == 0.0 -> reject(inputs, m)
-                    m.pose.x > FIELD_LAYOUT.fieldLength || m.pose.y > FIELD_LAYOUT.fieldWidth -> reject(inputs, m)
+                    m.pose.x < -margin.inMeters() || m.pose.y < -margin.inMeters() -> reject(inputs, m)
+                    m.pose.x > FIELD_LAYOUT.fieldLength + margin.inMeters() || m.pose.y > FIELD_LAYOUT.fieldWidth  + margin.inMeters() -> reject(inputs, m)
                     !Robot.isEnabled && abs(MathUtil.angleModulus(m.pose.rotation.radians - poseEstimator.estimatedPosition.rotation.radians)) > 0.0872 -> reject(inputs, m)
                     else -> accept(inputs, m)
                 }
