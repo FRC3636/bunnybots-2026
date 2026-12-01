@@ -126,7 +126,10 @@ object Drivetrain : Subsystem {
 
 
     val autoPilotConstraints: APConstraints =
-        APConstraints().withVelocity(154.0).withAcceleration(200.0).withJerk(100.0) // TODO() Find out why these numbers are not accurate
+        APConstraints()
+            .withVelocity(6.0)
+            .withAcceleration(15.0)
+            .withJerk(100.0)
 
     val autoPilotProfile: APProfile =
         APProfile(autoPilotConstraints)
@@ -136,7 +139,7 @@ object Drivetrain : Subsystem {
 
     var autoPilot = Autopilot(autoPilotProfile)
 
-    val autoPilotRotationPID = PIDController(PIDGains(3.0, 0.0, 0.05)).apply { enableContinuousInput(0.0, TAU) }
+    val autoPilotRotationPID = PIDController(PIDGains(2.0, 0.0, 0.05)).apply { enableContinuousInput(0.0, TAU) }
 
 
     fun alignWithAutopilot(target: APTargetWithTolerance): Command = Commands.defer({
@@ -145,7 +148,7 @@ object Drivetrain : Subsystem {
             val vectorToTarget = (PoseEstimator.inputs.estimatedPose.translation - target.reference.translation).toVector()
             val offset = target.reference.translation - PoseEstimator.inputs.estimatedPose.translation // for logging
             // If we are moving away from the target, stop the robot immediately
-            val movingAway = vectorToTarget.dot(velocityVector) >= 0 // <=0?
+            val movingAway = vectorToTarget.dot(velocityVector) <= 0
             val chassisSpeedsForAutopilot = when (movingAway) {
                 true -> ChassisSpeeds(0.0, 0.0, inputs.chassisSpeeds.omegaRadiansPerSecond)
                 else -> inputs.chassisSpeeds
