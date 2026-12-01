@@ -39,6 +39,8 @@ interface ObjectPoseProvider{
 
 
 class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): ObjectPoseProvider{
+    val measurement: MutableList<TargetObject> = mutableListOf()
+
     val camera: PhotonCamera = PhotonCamera(name)
 
     val fx: Double
@@ -49,10 +51,10 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
 
     init{
         if(camera.cameraMatrix.isEmpty){
-            fx = 0.0
-            fy = 0.0
-            cx = 0.0
-            cy = 0.0
+            fx = 0.1
+            fy = 0.1
+            cx = 320.0
+            cy = 320.0
         }else{
             val matrix = camera.cameraMatrix.get()
             fx = matrix[0,0]
@@ -64,13 +66,17 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
 
     override fun updateInputs(inputs: ObjectPoseProviderInputs) {
         inputs.isConnected = camera.isConnected
-        inputs.targets = arrayOf()
-        val measurement: MutableList<TargetObject> = mutableListOf()
-        val result = camera.allUnreadResults.lastOrNull() ?: return
+        measurement.clear()
+
+        val result = camera.allUnreadResults.lastOrNull()
         val robotPose = PoseEstimator.inputs.estimatedPose
 
-        if(result.hasTargets()) {
-            Logger.recordOutput("Targets", result.targets.size)
+        if(result == null || !result.hasTargets()){
+            inputs.targets = measurement.toTypedArray()
+            return
+        }
+
+        Logger.recordOutput("Targets", result.targets.size)
             for (target in result.targets) {
                 val corners = target.minAreaRectCorners
 
@@ -124,7 +130,6 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
                     result.timestampSeconds.seconds
                 ))
             }
-        }
         inputs.targets = measurement.toTypedArray()
     }
 
