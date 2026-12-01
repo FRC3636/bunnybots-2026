@@ -76,60 +76,58 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
             return
         }
 
-        Logger.recordOutput("Targets", result.targets.size)
-            for (target in result.targets) {
-                val corners = target.minAreaRectCorners
+        for (target in result.targets) {
+            val corners = target.minAreaRectCorners
 
-                if(corners.isEmpty()) continue
+            if(corners.isEmpty()) continue
 
-                if(TargetType.isOpposingTarget(target.objDetectId) && abs(target.yaw) > 10.0) continue
-                //The yaw check will be removed once the new model is trained
+            if(TargetType.isOpposingTarget(target.objDetectId) && abs(target.yaw) > 10.0) continue
+            //The yaw check will be removed once the new model is trained
 
 
-                //math from here https://sites.ecse.rpi.edu/~qji/CV/perspective_geometry2.pdf
-                val maxY = corners.maxOf { it.y }
-                val minY = corners.minOf { it.y }
-                val maxX = corners.maxOf { it.x }
-                val minX = corners.maxOf { it.x }
+            //math from here https://sites.ecse.rpi.edu/~qji/CV/perspective_geometry2.pdf
+            val maxY = corners.maxOf { it.y }
+            val minY = corners.minOf { it.y }
+            val maxX = corners.maxOf { it.x }
+            val minX = corners.maxOf { it.x }
 
-                val heightInPixels = maxY - minY
+            val heightInPixels = maxY - minY
 
-                if(heightInPixels <= 0) continue
+            if(heightInPixels <= 0) continue
 
-                val normalizedCenterY = (maxY + minY) / 2 - cy
-                val normalizedCenterX = (maxX + minX) / 2 - cx
+            val normalizedCenterY = (maxY + minY) / 2 - cy
+            val normalizedCenterX = (maxX + minX) / 2 - cx
 
-                val xCameraRelative = fy * CONE_HEIGHT.inMeters() / heightInPixels
-                val yCameraRelative = normalizedCenterX * xCameraRelative / -fx
-                val zCameraRelative = normalizedCenterY * xCameraRelative / -fy
+            val xCameraRelative = fy * CONE_HEIGHT.inMeters() / heightInPixels
+            val yCameraRelative = normalizedCenterX * xCameraRelative / -fx
+            val zCameraRelative = normalizedCenterY * xCameraRelative / -fy
 
-                val robotRelativePose = cameraOffset
-                    .plus(Transform3d(
-                        xCameraRelative,
-                        yCameraRelative,
-                        zCameraRelative,
-                        Rotation3d()
-                    )
+            val robotRelativePose = cameraOffset
+                .plus(Transform3d(
+                    xCameraRelative,
+                    yCameraRelative,
+                    zCameraRelative,
+                    Rotation3d()
                 )
-
+            )
 
 //                if(TargetType.isConeTower(target.objDetectId)){
-                if(target.pitch < 10){
-                    val nearestPose = ConeTower.getNearestWithinFov(robotPose) ?: ConeTower.getNearest(robotPose)
-                    Logger.recordOutput("Predicted Robot Pose", Pose2d(nearestPose.pose.minus(robotPose.translation), robotPose.rotation))
-                }
-
-
-                val targetPose = Pose3d(PoseEstimator.inputs.estimatedPose)
-                    .transformBy(robotRelativePose)
-
-                measurement.add(TargetObject(
-                    targetPose,
-                    target.objDetectConf,
-                    TargetType.getTarget(target.objDetectId),
-                    result.timestampSeconds.seconds
-                ))
+            if(target.pitch < 10){
+                val nearestPose = ConeTower.getNearestWithinFov(robotPose) ?: ConeTower.getNearest(robotPose)
+                Logger.recordOutput("Predicted Robot Pose", Pose2d(nearestPose.pose.minus(robotPose.translation), robotPose.rotation))
             }
+
+
+            val targetPose = Pose3d(PoseEstimator.inputs.estimatedPose)
+                .transformBy(robotRelativePose)
+
+            measurement.add(TargetObject(
+                targetPose,
+                target.objDetectConf,
+                TargetType.getTarget(target.objDetectId),
+                result.timestampSeconds.seconds
+            ))
+        }
         inputs.targets = measurement.toTypedArray()
     }
 
