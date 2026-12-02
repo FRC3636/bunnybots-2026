@@ -5,6 +5,7 @@ import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain
 import com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator.PhotonObjectPoseProvider
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator.FIELD_LAYOUT
 import com.frcteam3636.bunnybots26.utils.math.degrees
+import com.frcteam3636.bunnybots26.utils.math.inMeters
 import com.frcteam3636.bunnybots26.utils.math.inSeconds
 import com.frcteam3636.bunnybots26.utils.math.inches
 import com.frcteam3636.bunnybots26.utils.math.meters
@@ -55,7 +56,7 @@ class PoseEstimatorIOReal : PoseEstimatorIO {
             Drivetrain.inputs.measuredPositions.toTypedArray(),
             Pose2d.kZero,
             VecBuilder.fill(0.02, 0.02, 0.005),
-            VecBuilder.fill(0.0, 0.0, 0.0) //TODO("Tune")
+            VecBuilder.fill(0.075, 0.075, 0.05) // I have this right now not trusting camera very much, which relies on good wheel odom TODO("Tune")
         )
     }
     private val modulePositions = Array(4) { SwerveModulePosition() }
