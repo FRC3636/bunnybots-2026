@@ -127,7 +127,7 @@ object Drivetrain : Subsystem {
 
     val autoPilotConstraints: APConstraints =
         APConstraints()
-            .withVelocity(6.0)
+            .withVelocity(6.0) // slow constants for testing (very slow)
             .withAcceleration(15.0)
             .withJerk(100.0)
 
@@ -194,13 +194,13 @@ object Drivetrain : Subsystem {
         alignWithAutopilot (
             APTargetWithTolerance (
                 Pose2d(endTranslation, Rotation2d(endRotation.radians))
-            )
+            ).apply { tolerance = 2.centimeters }
         )
     }, emptySet())
 
     fun alignToClosestPOI(): Command = Commands.defer({
 
-        val distance = 1.meters // TODO() make logic for this when we have an elevator
+        val distance = 35.inches // TODO() make logic for this when we have an elevator
 
         val pointsOfInterest = Constants.POIS
         val currentTranslation = PoseEstimator.inputs.estimatedPose.translation
@@ -405,14 +405,14 @@ object Drivetrain : Subsystem {
         )
 
         val POIS = listOf(
-            Translation2d(1.007.meters, 4.013.meters),
-            Translation2d(3.750.meters, 0.418.meters),
-            Translation2d(8.363.meters, 0.428.meters),
-            Translation2d(12.968.meters, 0.437.meters),
-            Translation2d(15.728.meters, 4.0217.meters),
-            Translation2d(12.967.meters, 7.578.meters),
-            Translation2d(8.374.meters, 7.606.meters),
-            Translation2d(3.760.meters, 7.603.meters),  
+            Translation2d(1.042.meters, 3.999.meters), // blue center (id 1)
+            Translation2d(3.775.meters, 0.455.meters), // blue top
+            Translation2d(3.782.meters, 7.556.meters), // blue bottom
+            Translation2d(8.350.meters, 7.560.meters), // mid bottom
+            Translation2d(8.269.meters, 0.452.meters), // mid top
+            Translation2d(12.918.meters, 0.457.meters), // red top
+            Translation2d(15.662.meters, 4.010.meters), // red center
+            Translation2d(12.920.meters, 7.562.meters), // red bottom
         )
     }
 }

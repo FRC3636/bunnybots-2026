@@ -54,7 +54,7 @@ class PoseEstimatorIOReal : PoseEstimatorIO {
             Drivetrain.inputs.measuredPositions.toTypedArray(),
             Pose2d.kZero,
             VecBuilder.fill(0.02, 0.02, 0.005),
-            VecBuilder.fill(0.15, 0.15, 0.15) // I have this right now not trusting camera very much, which relies on good wheel odom TODO("Tune")
+            VecBuilder.fill(0.075, 0.075, 0.05) // I have this right now not trusting camera very much, which relies on good wheel odom TODO("Tune")
         )
     }
     private val modulePositions = Array(4) { SwerveModulePosition() }
