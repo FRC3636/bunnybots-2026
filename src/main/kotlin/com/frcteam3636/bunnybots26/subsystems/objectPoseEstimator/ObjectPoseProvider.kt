@@ -62,8 +62,13 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
     }
     override fun updateInputs(inputs: ObjectPoseProviderInputs) {
 
-        if(!configured){
+        if (!configured) {
             configured = configure()
+            if (!configured) {
+                inputs.isConnected = camera.isConnected
+                inputs.targets = emptyArray()
+                return
+            }
         }
 
         inputs.isConnected = camera.isConnected
@@ -90,7 +95,7 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
             val maxY = corners.maxOf { it.y }
             val minY = corners.minOf { it.y }
             val maxX = corners.maxOf { it.x }
-            val minX = corners.maxOf { it.x }
+            val minX = corners.minOf { it.x }
 
             val heightInPixels = maxY - minY
 
@@ -99,7 +104,7 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
             val normalizedCenterZ = (maxY + minY) / 2 - cy
             val normalizedCenterX = (maxX + minX) / 2 - cx
 
-            val xCameraRelative = fy * heightInPixels / CONE_HEIGHT.inMeters()
+            val xCameraRelative = fy * CONE_HEIGHT.inMeters() / heightInPixels
             val yCameraRelative = normalizedCenterX * xCameraRelative / -fx
             val zCameraRelative = normalizedCenterZ * xCameraRelative / -fy
 
@@ -134,7 +139,7 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
 
     companion object Constants{
         val CONE_HEIGHT = 0.485.meters
-        val FOV = 120.degrees// Filler for now, put a real number in later
+        val FOV = 76.degrees// Filler for now, put a real number in later
     }
 }
 
