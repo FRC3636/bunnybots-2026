@@ -14,11 +14,9 @@ import edu.wpi.first.math.geometry.Pose3d
 import edu.wpi.first.math.geometry.Rotation3d
 import edu.wpi.first.math.geometry.Transform3d
 import edu.wpi.first.math.geometry.Translation2d
-import edu.wpi.first.units.measure.Distance
 import edu.wpi.first.units.measure.Time
 import edu.wpi.first.util.struct.Struct
 import edu.wpi.first.util.struct.StructSerializable
-import org.ejml.data.Matrix
 import org.littletonrobotics.junction.Logger
 import org.photonvision.PhotonCamera
 import org.team9432.annotation.Logged
@@ -40,31 +38,34 @@ interface ObjectPoseProvider{
 
 class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): ObjectPoseProvider{
     val measurement: MutableList<TargetObject> = mutableListOf()
-
+    var configured = false
     val camera: PhotonCamera = PhotonCamera(name)
 
-    val fx: Double
-    val fy: Double
-    val cx: Double
-    val cy: Double
+    var fx: Double = 0.1
+    var fy: Double = 0.1
+    var cx: Double = 320.0
+    var cy: Double = 320.0
 
 
-    init{
-        if(camera.cameraMatrix.isEmpty){
-            fx = 0.1
-            fy = 0.1
-            cx = 320.0
-            cy = 320.0
-        }else{
-            val matrix = camera.cameraMatrix.get()
-            fx = matrix[0,0]
-            fy = matrix[1,1]
-            cx = matrix[0,2]
-            cy = matrix[1,2]
-        }
+
+
+    fun configure() : Boolean{
+        if (camera.cameraMatrix.isEmpty) return false
+
+        val matrix = camera.cameraMatrix.get()
+        fx = matrix[0,0]
+        fy = matrix[1,1]
+        cx = matrix[0,2]
+        cy = matrix[1,2]
+
+        return true
     }
-
     override fun updateInputs(inputs: ObjectPoseProviderInputs) {
+
+        if(!configured){
+            configured = configure()
+        }
+
         inputs.isConnected = camera.isConnected
         measurement.clear()
 
@@ -95,12 +96,12 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
 
             if(heightInPixels <= 0) continue
 
-            val normalizedCenterY = (maxY + minY) / 2 - cy
+            val normalizedCenterZ = (maxY + minY) / 2 - cy
             val normalizedCenterX = (maxX + minX) / 2 - cx
 
-            val xCameraRelative = fy * CONE_HEIGHT.inMeters() / heightInPixels
+            val xCameraRelative = fy * heightInPixels / CONE_HEIGHT.inMeters()
             val yCameraRelative = normalizedCenterX * xCameraRelative / -fx
-            val zCameraRelative = normalizedCenterY * xCameraRelative / -fy
+            val zCameraRelative = normalizedCenterZ * xCameraRelative / -fy
 
             val robotRelativePose = cameraOffset
                 .plus(Transform3d(

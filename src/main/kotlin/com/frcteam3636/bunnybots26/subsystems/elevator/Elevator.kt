@@ -1,10 +1,11 @@
-package com.frcteam3636.swervebase.subsystems.elevator
+package com.frcteam3636.bunnybots26.subsystems.elevator
 
-import com.frcteam3636.swervebase.Robot
-import com.frcteam3636.swervebase.utils.math.amps
-import com.frcteam3636.swervebase.utils.math.inches
-import com.frcteam3636.swervebase.utils.math.meters
-import com.frcteam3636.swervebase.utils.math.volts
+import com.frcteam3636.bunnybots26.utils.math.amps
+import com.frcteam3636.bunnybots26.utils.math.inMeters
+import com.frcteam3636.bunnybots26.utils.math.inches
+import com.frcteam3636.bunnybots26.utils.math.meters
+import com.frcteam3636.bunnybots26.utils.math.volts
+import com.frcteam3636.bunnybots26.robot.Robot
 import edu.wpi.first.units.measure.Distance
 import edu.wpi.first.wpilibj2.command.Command
 import edu.wpi.first.wpilibj2.command.Commands
@@ -25,7 +26,7 @@ object Elevator : Subsystem {
     private var desiredHeight = 0.meters
 
     val isBlocked get() = inputs.leftMotorCurrent > Constants.CURRENT_LIMIT || inputs.rightMotorCurrent > Constants.CURRENT_LIMIT
-    val isAtTarget get() = (inputs.leftMotorHeight- desiredHeight) < Constants.ELEVATOR_TOLERANCE
+    val isAtTarget get() = inputs.leftMotorHeight.inMeters() - desiredHeight.inMeters() < Constants.ELEVATOR_TOLERANCE.inMeters()
 
     private val sysID = SysIdRoutine(
         SysIdRoutine.Config(

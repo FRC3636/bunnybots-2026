@@ -1,4 +1,4 @@
-package com.frcteam3636.swervebase.subsystems.elevator
+package com.frcteam3636.bunnybots26.subsystems.elevator
 
 import com.ctre.phoenix6.BaseStatusSignal
 import com.ctre.phoenix6.configs.TalonFXConfiguration
@@ -6,19 +6,9 @@ import com.ctre.phoenix6.controls.Follower
 import com.ctre.phoenix6.controls.MotionMagicVoltage
 import com.ctre.phoenix6.signals.MotorAlignmentValue
 import com.ctre.phoenix6.signals.NeutralModeValue
-import com.frcteam3636.swervebase.CTREDeviceId
-import com.frcteam3636.swervebase.TalonFX
-import com.frcteam3636.swervebase.utils.math.PIDGains
-import com.frcteam3636.swervebase.utils.math.amps
-import com.frcteam3636.swervebase.utils.math.inRotationsPerSecond
-import com.frcteam3636.swervebase.utils.math.inVolts
-import com.frcteam3636.swervebase.utils.math.inchesPerSecond
-import com.frcteam3636.swervebase.utils.math.meters
-import com.frcteam3636.swervebase.utils.math.metersPerSecond
-import com.frcteam3636.swervebase.utils.math.pidGains
-import com.frcteam3636.swervebase.utils.math.rpm
-import com.frcteam3636.swervebase.utils.math.toAngular
-import com.frcteam3636.swervebase.utils.math.toLinear
+import com.frcteam3636.bunnybots26.CTREDeviceId
+import com.frcteam3636.bunnybots26.TalonFX
+import com.frcteam3636.bunnybots26.utils.math.*
 import edu.wpi.first.units.measure.AngularAcceleration
 import edu.wpi.first.units.measure.AngularVelocity
 import edu.wpi.first.units.measure.Distance

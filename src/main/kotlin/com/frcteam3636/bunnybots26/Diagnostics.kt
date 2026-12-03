@@ -1,10 +1,10 @@
 package com.frcteam3636.bunnybots26
 
 import com.ctre.phoenix6.CANBus
-import com.frcteam3636.bunnybots26.robot.Robot
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.Gyro
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
 import com.frcteam3636.bunnybots26.utils.cachedStatus
+import com.frcteam3636.bunnybots26.robot.Robot
 import edu.wpi.first.wpilibj.Alert
 import edu.wpi.first.wpilibj.Alert.AlertType
 import edu.wpi.first.wpilibj.GenericHID
