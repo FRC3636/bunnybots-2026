@@ -8,6 +8,7 @@ import com.frcteam3636.bunnybots26.robot.Robot.Model
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.BRAKE_POSITION
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.DRIVE_BASE_RADIUS
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.MODULE_POSITIONS
+import com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator.PhotonObjectPoseProvider
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
 import com.frcteam3636.bunnybots26.utils.autos.APTargetWithTolerance
 import com.frcteam3636.bunnybots26.utils.autos.flipTargetHorizontal
@@ -23,6 +24,7 @@ import com.therekrab.autopilot.APConstraints
 import com.therekrab.autopilot.APProfile
 import com.therekrab.autopilot.APTarget
 import com.therekrab.autopilot.Autopilot
+import edu.wpi.first.math.MathUtil
 import edu.wpi.first.math.filter.SlewRateLimiter
 import edu.wpi.first.math.geometry.Pose2d
 import edu.wpi.first.math.geometry.Rotation2d
@@ -37,10 +39,12 @@ import edu.wpi.first.wpilibj2.command.Subsystem
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine
 import org.littletonrobotics.junction.Logger
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.pow
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 object Drivetrain : Subsystem {
@@ -202,10 +206,10 @@ object Drivetrain : Subsystem {
 
         val distance = 35.inches // TODO() make logic for this when we have an elevator
 
-        val pointsOfInterest = Constants.POIS
         val currentTranslation = PoseEstimator.inputs.estimatedPose.translation
-        val closest = pointsOfInterest.minBy { (it - currentTranslation).norm }
-        autoAlign(closest, distance)
+        val closest = Constants.POIS.getNearest(currentTranslation)
+        autoAlign(closest.translation, distance)
+
     }, emptySet())
 
     fun alignAndFlip(target: APTarget, flipH: Boolean, flipV: Boolean): Command {
@@ -404,15 +408,30 @@ object Drivetrain : Subsystem {
             Pose2d(Translation2d(15.meters, 3.98.meters), Rotation2d.kZero)
         )
 
-        val POIS = listOf(
-            Translation2d(1.042.meters, 3.999.meters), // blue center (id 1)
-            Translation2d(3.775.meters, 0.455.meters), // blue top
-            Translation2d(3.782.meters, 7.556.meters), // blue bottom
-            Translation2d(8.350.meters, 7.560.meters), // mid bottom
-            Translation2d(8.269.meters, 0.452.meters), // mid top
-            Translation2d(12.918.meters, 0.457.meters), // red top
-            Translation2d(15.662.meters, 4.010.meters), // red center
-            Translation2d(12.920.meters, 7.562.meters), // red bottom
-        )
+        enum class POIS(val translation: Translation2d) {
+            BLUE_CENTER(Translation2d(1.042.meters, 3.999.meters)), // tag id 1
+            BLUE_TOP(Translation2d(3.775.meters, 0.455.meters)), // id 2
+            MID_TOP(Translation2d(8.269.meters, 0.452.meters)), // id 3
+            RED_TOP(Translation2d(12.918.meters, 0.457.meters)), // id 4
+            RED_CENTER(Translation2d(15.662.meters, 4.010.meters)), // id 5
+            RED_BOTTOM(Translation2d(12.920.meters, 7.562.meters)), // id 6
+            MID_BOTTOM(Translation2d(8.350.meters, 7.560.meters)), // id 7
+            BLUE_BOTTOM(Translation2d(3.782.meters, 7.556.meters)); // id 8
+
+            companion object {
+                fun getNearest(robotTranslation: Translation2d): POIS =
+                    POIS.entries.minBy { robotTranslation.getDistance(it.translation) }
+
+                fun getNearestWithinFov(robotPose: Pose2d): POIS? {
+                    val robotAngle = robotPose.rotation.radians
+                    val fovOffset = PhotonObjectPoseProvider.FOV.inRadians() / 2.0
+                    return POIS.entries.filter {
+                        val angleToPose = atan2(it.translation.y - robotPose.y, it.translation.x - robotPose.x)
+                        val deltaAngle = MathUtil.angleModulus(angleToPose - robotAngle)
+                        abs(deltaAngle) < fovOffset
+                    }.minByOrNull { robotPose.translation.getDistance(it.translation) }
+                }
+            }
+        }
     }
 }
