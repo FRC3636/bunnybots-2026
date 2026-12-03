@@ -1,8 +1,10 @@
-package com.frcteam3636.bunnybots26.subsystems.drivetrain
+package com.frcteam3636.bunnybots26.subsystems.poseEstimator
 
 import com.ctre.phoenix6.BaseStatusSignal
 import com.ctre.phoenix6.hardware.Pigeon2
 import com.frcteam3636.bunnybots26.robot.Robot
+import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain
+import com.frcteam3636.bunnybots26.subsystems.drivetrain.SwerveModule
 import com.frcteam3636.bunnybots26.utils.math.degrees
 import com.frcteam3636.bunnybots26.utils.math.degreesPerSecond
 import com.frcteam3636.bunnybots26.utils.math.radiansPerSecond
@@ -89,10 +91,19 @@ class GyroPigeon(private val pigeon: Pigeon2) : Gyro {
         )
 
     override fun periodic() {
-        odometryYawTimestamps = yawTimestampQueue.toDoubleArray()
-        odometryYawPositions = yawPositionQueue.toDoubleArray()
-        yawTimestampQueue.clear()
-        yawPositionQueue.clear()
+        odometryYawTimestamps = drain(yawTimestampQueue)
+        odometryYawPositions = drain(yawPositionQueue)
+    }
+
+    private fun drain(queue: Queue<Double>): DoubleArray {
+        val count = queue.size
+        val buffer = DoubleArray(count)
+        var filled = 0
+        while (filled < count) {
+            val v = queue.poll() ?: break
+            buffer[filled++] = v
+        }
+        return if (filled == buffer.size) buffer else buffer.copyOf(filled)
     }
 }
 

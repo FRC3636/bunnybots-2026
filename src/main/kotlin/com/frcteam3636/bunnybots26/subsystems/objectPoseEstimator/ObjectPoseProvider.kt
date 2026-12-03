@@ -1,0 +1,204 @@
+package com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator
+
+import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
+import com.frcteam3636.bunnybots26.utils.autos.isRedAlliance
+import com.frcteam3636.bunnybots26.utils.math.*
+import edu.wpi.first.math.geometry.Pose3d
+import edu.wpi.first.math.geometry.Rotation3d
+import edu.wpi.first.math.geometry.Transform3d
+import edu.wpi.first.units.measure.Time
+import edu.wpi.first.util.struct.Struct
+import edu.wpi.first.util.struct.StructSerializable
+import org.littletonrobotics.junction.Logger
+import org.photonvision.PhotonCamera
+import org.team9432.annotation.Logged
+import java.nio.ByteBuffer
+
+
+@Logged
+open class ObjectPoseProviderInputs(){
+    var targets: Array<TargetObject> = arrayOf()
+    var isConnected: Boolean = false
+}
+
+interface ObjectPoseProvider{
+    fun updateInputs(inputs: ObjectPoseProviderInputs)
+}
+
+class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): ObjectPoseProvider {
+    var configured = false
+    val camera: PhotonCamera = PhotonCamera(name)
+
+    var fx: Double = 0.1
+    var fy: Double = 0.1
+    var cx: Double = 320.0
+    var cy: Double = 320.0
+
+    fun configure() : Boolean {
+        if (camera.cameraMatrix.isEmpty) return false
+
+        val matrix = camera.cameraMatrix.get()
+        fx = matrix[0,0]
+        fy = matrix[1,1]
+        cx = matrix[0,2]
+        cy = matrix[1,2]
+
+        return true
+    }
+
+    override fun updateInputs(inputs: ObjectPoseProviderInputs) {
+
+        val measurement: MutableList<TargetObject> = mutableListOf()
+
+        inputs.isConnected = camera.isConnected
+        if (!camera.isConnected) configured = false
+
+        if (!configured) {
+            configured = configure()
+            if (!configured) {
+                inputs.targets = measurement.toTypedArray()
+                return
+            }
+        }
+
+        val result = camera.allUnreadResults.lastOrNull()
+
+        if (result == null || !result.hasTargets()) {
+            inputs.targets = measurement.toTypedArray()
+            return
+        }
+
+        val robotPose = PoseEstimator.inputs.estimatedPose
+
+        for (target in result.targets) {
+            val corners = target.minAreaRectCorners
+
+            if(corners.isEmpty()) continue
+
+            // math from here https://sites.ecse.rpi.edu/~qji/CV/perspective_geometry2.pdf
+            val maxY = corners.maxOf { it.y }
+            val minY = corners.minOf { it.y }
+            val maxX = corners.maxOf { it.x }
+            val minX = corners.minOf { it.x }
+
+            val heightInPixels = maxY - minY
+
+            if(heightInPixels <= 0) continue
+
+            val normalizedCenterZ = (maxY + minY) / 2 - cy
+            val normalizedCenterX = (maxX + minX) / 2 - cx
+
+            val type = TargetType.getTarget(target.detectedObjectClassID) // objDetectId is a unique id per detection, not a class id
+            val objectHeight = when (type) {
+                TargetType.ConeTower -> TOWER_HEIGHT
+                else -> CONE_HEIGHT
+            }
+
+            val xCameraRelative = fy * objectHeight.inMeters() / heightInPixels
+            val yCameraRelative = normalizedCenterX * xCameraRelative / -fx
+            val zCameraRelative = normalizedCenterZ * xCameraRelative / -fy
+
+            val robotRelativePose = cameraOffset
+                .plus(Transform3d(
+                    xCameraRelative,
+                    yCameraRelative,
+                    zCameraRelative,
+                    Rotation3d()
+                )
+            )
+
+            val targetPose = Pose3d(robotPose).transformBy(robotRelativePose)
+
+            measurement.add(TargetObject(
+                targetPose,
+                target.objDetectConf,
+                type,
+                result.timestampSeconds.seconds
+            ))
+        }
+        inputs.targets = measurement.toTypedArray()
+    }
+
+    companion object Constants{
+        val CONE_HEIGHT = 0.485.meters
+        val TOWER_HEIGHT = 18.inches
+        val FOV = 76.degrees // Filler for now, put a real number in later
+    }
+}
+
+
+data class TargetObject(
+    val pose: Pose3d,
+    val confidence: Float,
+    val type: TargetType,
+    val timeStamp: Time,
+): StructSerializable {
+    companion object {
+        @JvmField
+        @Suppress("unused")
+        val struct = TargetObjectStruct()
+    }
+}
+
+enum class TargetType(val id: Int){
+    RedCone(1),
+    BlueCone(0),
+    WhiteCone(2),
+    ConeTower(3),
+    UnknownID(4);
+
+    companion object {
+        fun getTarget(id: Int): TargetType{
+            return entries.firstOrNull{it.id == id} ?: UnknownID.also {
+                Logger.recordOutput("Unknown Target ID", id)
+            }
+        }
+
+        fun isAllianceTarget(target: TargetType): Boolean = when {
+            isRedAlliance() -> target == RedCone
+            else -> target == BlueCone
+        }
+
+        fun isOpposingTarget(target: TargetType): Boolean = when {
+            isRedAlliance() -> target == BlueCone
+            else -> target == RedCone
+        }
+
+        fun isConeTower(target: TargetType): Boolean {
+            return target == ConeTower
+        }
+    }
+}
+
+class TargetObjectStruct : Struct<TargetObject> {
+
+    override fun getTypeClass(): Class<TargetObject> = TargetObject::class.java
+
+    override fun getTypeName(): String = "TargetObject"
+
+    override fun getTypeString(): String = "struct:TargetObject"
+
+    override fun getSize(): Int =
+        Pose3d.struct.size + Struct.kSizeFloat + Struct.kSizeInt32 + Struct.kSizeDouble
+
+    override fun getSchema(): String =
+        "Pose3d pose;float confidence;enum {blue_cone=0,red_cone=1,white_cone=2,tower=3,unknown=4} int32 type;double timeStamp"
+
+    override fun unpack(bb: ByteBuffer): TargetObject {
+        return TargetObject(
+            pose = Pose3d.struct.unpack(bb),
+            confidence = bb.float,
+            type = TargetType.getTarget(bb.int),
+            timeStamp = bb.double.seconds
+        )
+    }
+    override fun pack(bb: ByteBuffer, value: TargetObject) {
+        Pose3d.struct.pack(bb, value.pose)
+        bb.putFloat(value.confidence)
+        bb.putInt(value.type.id)
+        bb.putDouble(value.timeStamp.inSeconds())
+    }
+}
+
+
+

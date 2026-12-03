@@ -1,11 +1,12 @@
 @file:Suppress("unused")
 
-package com.frcteam3636.bunnybots26.subsystems.drivetrain
+package com.frcteam3636.bunnybots26.subsystems.poseEstimator
 
 //import org.photonvision.PhotonCamera
 //import org.photonvision.PhotonPoseEstimator
 import com.frcteam3636.bunnybots26.robot.Robot
 import com.frcteam3636.bunnybots26.robot.RobotState
+import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator.FIELD_LAYOUT
 import com.frcteam3636.bunnybots26.utils.math.*
 import edu.wpi.first.math.Matrix
 import edu.wpi.first.math.VecBuilder
@@ -22,6 +23,8 @@ import edu.wpi.first.util.struct.Struct
 import edu.wpi.first.util.struct.Struct.kSizeBool
 import edu.wpi.first.util.struct.Struct.kSizeDouble
 import edu.wpi.first.util.struct.StructSerializable
+import edu.wpi.first.wpilibj2.command.CommandScheduler
+import org.littletonrobotics.junction.Logger
 import org.photonvision.PhotonCamera
 import org.photonvision.simulation.PhotonCameraSim
 import org.photonvision.simulation.SimCameraProperties
@@ -80,14 +83,12 @@ class LimelightPoseProvider(
     private val tySubscriber = table.getDoubleTopic("ty").subscribe(0.0)
     private val tvSubscriber = table.getIntegerTopic("tv").subscribe(0)
     private val megatag1Subscriber = table.getDoubleArrayTopic("botpose_wpiblue").subscribe(doubleArrayOf())
-    private val megatag2Subscriber =
-        table.getDoubleArrayTopic("botpose_orb_wpiblue").subscribe(doubleArrayOf())
+    private val megatag2Subscriber = table.getDoubleArrayTopic("botpose_orb_wpiblue").subscribe(doubleArrayOf())
     private val gyroPublisher = table.getDoubleArrayTopic("robot_orientation_set").publish()
     private val throttlePublisher = table.getIntegerTopic("throttle_set").publish()
     private val imuModePublisher = table.getIntegerTopic("imumode_set").publish()
     private val imuAlphaPublisher = table.getDoubleTopic("imuassistalpha_set").publish()
 
-    //    private var loopsSinceLastSeen: Int = 0
     private var connected = false
 
     private var gyroState = DoubleArray(6)
@@ -133,6 +134,7 @@ class LimelightPoseProvider(
             }
         }
 
+
         // Megatag 1
         for (rawSample in megatag1Subscriber.readQueue()) {
 //            if (!RobotState.beforeFirstEnable) continue
@@ -172,7 +174,6 @@ class LimelightPoseProvider(
             for (i in 11 until rawSample.value.size step 7) {
                 measurement.observedTags.add(rawSample.value[i].toInt())
             }
-
 
             measurement.poseMeasurement = AbsolutePoseMeasurement(
                 parsePose(rawSample.value),
@@ -235,7 +236,7 @@ class LimelightPoseProvider(
         /**
          * The acceptable ambiguity for a single-tag reading on MegaTag v1.
          */
-        private const val AMBIGUITY_THRESHOLD = 0.3
+        private const val AMBIGUITY_THRESHOLD = 0.85
 
         /**
          * The amount of time (in milliseconds) an update before considering the camera to be disconnected.

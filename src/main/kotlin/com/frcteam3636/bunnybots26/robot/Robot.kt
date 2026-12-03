@@ -6,8 +6,11 @@ import com.ctre.phoenix6.StatusSignalCollection
 import com.frcteam3636.bunnybots26.AutoModes
 import com.frcteam3636.bunnybots26.Dashboard
 import com.frcteam3636.bunnybots26.Diagnostics
+import com.frcteam3636.bunnybots26.subsystems.drivetrain.Cool
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain
-import com.frcteam3636.bunnybots26.subsystems.intake.Intake
+import com.frcteam3636.bunnybots26.subsystems.drivetrain.Test
+import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
+import com.frcteam3636.bunnybots26.subsystems.elevator.Elevator
 import com.frcteam3636.version.BUILD_DATE
 import com.frcteam3636.version.DIRTY
 import com.frcteam3636.version.GIT_BRANCH
@@ -35,6 +38,7 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.io.path.Path
 import kotlin.io.path.exists
 import kotlin.jvm.optionals.getOrNull
+
 
 /**
  * The VM is configured to automatically run this object (which basically functions as a singleton
@@ -157,9 +161,11 @@ object Robot : LoggedRobot() {
     /** Start robot subsystems so that their periodic tasks are run */
     private fun configureSubsystems() {
         Drivetrain.register()
-        Intake.register()
-    }
+//        Intake.register()
 
+        PoseEstimator.register()
+        Elevator.register()
+    }
 
     /** Expose commands for autonomous routines to use and display an auto picker in Shuffleboard. */
     private fun configureAutos() {}
@@ -168,15 +174,17 @@ object Robot : LoggedRobot() {
         val selectedAuto = Dashboard.autoChooser.selected ?: AutoModes.None
         val alliance = DriverStation.getAlliance().getOrNull()
         val flipH = alliance == DriverStation.Alliance.Red
-        val flipToSide = { side: Drivetrain.FieldSide -> if (alliance == DriverStation.Alliance.Blue) {
-            side == Drivetrain.FieldSide.Left
+        val flipToSide = { side: PoseEstimator.FieldSide -> if (alliance == DriverStation.Alliance.Blue) {
+            side == PoseEstimator.FieldSide.Left
         } else {
-            side == Drivetrain.FieldSide.Right
+            side == PoseEstimator.FieldSide.Right
         }}
         if (lastSelectedAuto != selectedAuto) {
             lastSelectedAuto = selectedAuto
             autoCommand = when (selectedAuto) {
                 AutoModes.None -> Commands.none()
+                AutoModes.Test -> Test.getPath(true, false)
+                AutoModes.Cool -> Cool.getPath(false, false)
             }
         }
     }
@@ -203,15 +211,12 @@ object Robot : LoggedRobot() {
     }
 
     override fun autonomousInit() {
-//        val selectedAuto = Dashboard.autoChooser.selected
-        if (!RobotState.beforeFirstEnable)
-            RobotState.beforeFirstEnable = false
+        RobotState.beforeFirstEnable = false
         CommandScheduler.getInstance().schedule(autoCommand)
     }
 
     override fun autonomousExit() {
         autoCommand?.cancel()
-        Drivetrain.stop()
     }
 
     override fun teleopInit() {
