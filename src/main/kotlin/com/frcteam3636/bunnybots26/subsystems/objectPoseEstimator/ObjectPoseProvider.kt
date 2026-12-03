@@ -2,18 +2,10 @@ package com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator
 
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
 import com.frcteam3636.bunnybots26.utils.autos.isRedAlliance
-import com.frcteam3636.bunnybots26.utils.math.degrees
-import com.frcteam3636.bunnybots26.utils.math.inDegrees
-import com.frcteam3636.bunnybots26.utils.math.inMeters
-import com.frcteam3636.bunnybots26.utils.math.inSeconds
-import com.frcteam3636.bunnybots26.utils.math.meters
-import com.frcteam3636.bunnybots26.utils.math.radians
-import com.frcteam3636.bunnybots26.utils.math.seconds
-import edu.wpi.first.math.geometry.Pose2d
+import com.frcteam3636.bunnybots26.utils.math.*
 import edu.wpi.first.math.geometry.Pose3d
 import edu.wpi.first.math.geometry.Rotation3d
 import edu.wpi.first.math.geometry.Transform3d
-import edu.wpi.first.math.geometry.Translation2d
 import edu.wpi.first.units.measure.Time
 import edu.wpi.first.util.struct.Struct
 import edu.wpi.first.util.struct.StructSerializable
@@ -21,8 +13,6 @@ import org.littletonrobotics.junction.Logger
 import org.photonvision.PhotonCamera
 import org.team9432.annotation.Logged
 import java.nio.ByteBuffer
-import kotlin.math.abs
-import kotlin.math.atan2
 
 
 @Logged
@@ -35,9 +25,7 @@ interface ObjectPoseProvider{
     fun updateInputs(inputs: ObjectPoseProviderInputs)
 }
 
-
-class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): ObjectPoseProvider{
-    val measurement: MutableList<TargetObject> = mutableListOf()
+class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): ObjectPoseProvider {
     var configured = false
     val camera: PhotonCamera = PhotonCamera(name)
 
@@ -46,10 +34,7 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
     var cx: Double = 320.0
     var cy: Double = 320.0
 
-
-
-
-    fun configure() : Boolean{
+    fun configure() : Boolean {
         if (camera.cameraMatrix.isEmpty) return false
 
         val matrix = camera.cameraMatrix.get()
@@ -60,38 +45,37 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
 
         return true
     }
+
     override fun updateInputs(inputs: ObjectPoseProviderInputs) {
+
+        val measurement: MutableList<TargetObject> = mutableListOf()
+
+        inputs.isConnected = camera.isConnected
+        if (!camera.isConnected) configured = false
 
         if (!configured) {
             configured = configure()
             if (!configured) {
-                inputs.isConnected = camera.isConnected
-                inputs.targets = emptyArray()
+                inputs.targets = measurement.toTypedArray()
                 return
             }
         }
 
-        inputs.isConnected = camera.isConnected
-        measurement.clear()
-
         val result = camera.allUnreadResults.lastOrNull()
-        val robotPose = PoseEstimator.inputs.estimatedPose
 
-        if(result == null || !result.hasTargets()){
+        if (result == null || !result.hasTargets()) {
             inputs.targets = measurement.toTypedArray()
             return
         }
+
+        val robotPose = PoseEstimator.inputs.estimatedPose
 
         for (target in result.targets) {
             val corners = target.minAreaRectCorners
 
             if(corners.isEmpty()) continue
 
-            if(TargetType.isOpposingTarget(target.objDetectId) && abs(target.yaw) > 10.0) continue
-            //The yaw check will be removed once the new model is trained
-
-
-            //math from here https://sites.ecse.rpi.edu/~qji/CV/perspective_geometry2.pdf
+            // math from here https://sites.ecse.rpi.edu/~qji/CV/perspective_geometry2.pdf
             val maxY = corners.maxOf { it.y }
             val minY = corners.minOf { it.y }
             val maxX = corners.maxOf { it.x }
@@ -104,7 +88,13 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
             val normalizedCenterZ = (maxY + minY) / 2 - cy
             val normalizedCenterX = (maxX + minX) / 2 - cx
 
-            val xCameraRelative = fy * CONE_HEIGHT.inMeters() / heightInPixels
+            val type = TargetType.getTarget(target.detectedObjectClassID) // objDetectId is a unique id per detection, not a class id
+            val objectHeight = when (type) {
+                TargetType.ConeTower -> TOWER_HEIGHT
+                else -> CONE_HEIGHT
+            }
+
+            val xCameraRelative = fy * objectHeight.inMeters() / heightInPixels
             val yCameraRelative = normalizedCenterX * xCameraRelative / -fx
             val zCameraRelative = normalizedCenterZ * xCameraRelative / -fy
 
@@ -117,20 +107,12 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
                 )
             )
 
-//                if(TargetType.isConeTower(target.objDetectId)){
-            if(target.pitch < 10){
-                val nearestPose = ConeTower.getNearestWithinFov(robotPose) ?: ConeTower.getNearest(robotPose)
-                Logger.recordOutput("Predicted Robot Pose", Pose2d(nearestPose.pose.minus(robotPose.translation), robotPose.rotation))
-            }
-
-
-            val targetPose = Pose3d(PoseEstimator.inputs.estimatedPose)
-                .transformBy(robotRelativePose)
+            val targetPose = Pose3d(robotPose).transformBy(robotRelativePose)
 
             measurement.add(TargetObject(
                 targetPose,
                 target.objDetectConf,
-                TargetType.getTarget(target.objDetectId),
+                type,
                 result.timestampSeconds.seconds
             ))
         }
@@ -139,7 +121,8 @@ class PhotonObjectPoseProvider(name: String, val cameraOffset: Transform3d): Obj
 
     companion object Constants{
         val CONE_HEIGHT = 0.485.meters
-        val FOV = 76.degrees// Filler for now, put a real number in later
+        val TOWER_HEIGHT = 18.inches
+        val FOV = 76.degrees // Filler for now, put a real number in later
     }
 }
 
@@ -149,11 +132,10 @@ data class TargetObject(
     val confidence: Float,
     val type: TargetType,
     val timeStamp: Time,
-): StructSerializable{
+): StructSerializable {
     companion object {
         @JvmField
         @Suppress("unused")
-
         val struct = TargetObjectStruct()
     }
 }
@@ -172,48 +154,18 @@ enum class TargetType(val id: Int){
             }
         }
 
-        fun isOpposingTarget(id: Int): Boolean{
-            return if(isRedAlliance()){
-                (id == BlueCone.id)
-            }else{
-                (id == RedCone.id)
-            }
+        fun isAllianceTarget(target: TargetType): Boolean = when {
+            isRedAlliance() -> target == RedCone
+            else -> target == BlueCone
         }
 
-        fun isConeTower(id: Int): Boolean{
+        fun isOpposingTarget(target: TargetType): Boolean = when {
+            isRedAlliance() -> target == BlueCone
+            else -> target == RedCone
+        }
+
+        fun isConeTower(id: Int): Boolean {
             return id == ConeTower.id
-        }
-    }
-}
-
-
-enum class ConeTower(val pose: Translation2d){
-    CenterBlue(Translation2d((-7.125).meters,0.meters)),
-    LeftBlue(Translation2d((-4.381499).meters, 3.556001.meters)),
-    RightBlue(Translation2d((-4.381499).meters,(-3.556001).meters)),
-
-    MiddleLeft(Translation2d(0.meters,3.365499.meters)),
-    MiddleRight(Translation2d(0.meters, (-3.365499).meters)),
-
-    CenterRed(Translation2d(7.125.meters,0.meters)),
-    LeftRed(Translation2d(4.381499.meters, 3.556001.meters)),
-    RightLeft(Translation2d(4.381499.meters, (-3.556001).meters));
-
-    companion object{
-        fun getNearestWithinFov(robotPose: Pose2d): ConeTower? {
-            return entries.filter {
-                val angleToPose = atan2(it.pose.y - robotPose.y, it.pose.x - robotPose.x).radians.inDegrees();
-                val robotAngle = robotPose.rotation.degrees
-
-                val fovOffset = PhotonObjectPoseProvider.FOV.inDegrees() / 2.0
-
-                val deltaAngle = abs((angleToPose - robotAngle + 180).mod(360.0) - 180)
-
-                deltaAngle < fovOffset
-            }.minByOrNull {robotPose.translation.getDistance(it.pose)}
-        }
-        fun getNearest(robotPose: Pose2d): ConeTower{
-            return entries.minBy{ robotPose.translation.getDistance(it.pose)}
         }
     }
 }
@@ -230,7 +182,7 @@ class TargetObjectStruct : Struct<TargetObject> {
         Pose3d.struct.size + Struct.kSizeFloat + Struct.kSizeInt32 + Struct.kSizeDouble
 
     override fun getSchema(): String =
-        "Pose3d pose;float confidence;enum {blue_cone=0,red_cone=1,white_cone=2,tower=3} int32 type;double timeStamp"
+        "Pose3d pose;float confidence;enum {blue_cone=0,red_cone=1,white_cone=2,tower=3,unknown=4} int32 type;double timeStamp"
 
     override fun unpack(bb: ByteBuffer): TargetObject {
         return TargetObject(
