@@ -1,4 +1,4 @@
-package com.frcteam3636.bunnybots26.robot
+package com.frcteam3636.swervebase
 
 import com.ctre.phoenix6.CANBus
 import com.ctre.phoenix6.SignalLogger
@@ -11,6 +11,8 @@ import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Test
 import com.frcteam3636.bunnybots26.subsystems.intake.Intake
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
+import com.frcteam3636.swervebase.subsystems.drivetrain.Drivetrain
+import com.frcteam3636.swervebase.subsystems.elevator.Elevator
 import com.frcteam3636.version.BUILD_DATE
 import com.frcteam3636.version.DIRTY
 import com.frcteam3636.version.GIT_BRANCH
@@ -37,7 +39,7 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.io.path.Path
 import kotlin.io.path.exists
-import kotlin.jvm.optionals.getOrNull
+
 
 /**
  * The VM is configured to automatically run this object (which basically functions as a singleton
@@ -163,8 +165,8 @@ object Robot : LoggedRobot() {
 //        Intake.register()
 
         PoseEstimator.register()
+        Elevator.register()
     }
-
 
     /** Expose commands for autonomous routines to use and display an auto picker in Shuffleboard. */
     private fun configureAutos() {}

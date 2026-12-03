@@ -1,4 +1,4 @@
-package com.frcteam3636.bunnybots26
+package com.frcteam3636.swervebase
 
 import com.ctre.phoenix6.CANBus
 import com.ctre.phoenix6.hardware.CANcoder
@@ -25,8 +25,10 @@ enum class CTREDeviceId(val num: Int, val bus: CANBus) {
 
     PigeonGyro(20, canivoreBus),
 
-    IntakeMotor(22, canivoreBus),
-    IntakePivotEncoder(43, canivoreBus),
+    LeftElevatorMotor(30, canivoreBus),
+
+    RightElevatorMotor(31, canivoreBus),
+
 }
 
 fun CANcoder(id: CTREDeviceId) = CANcoder(id.num, id.bus)
