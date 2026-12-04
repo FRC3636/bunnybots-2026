@@ -9,6 +9,7 @@ import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.BR
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.DRIVE_BASE_RADIUS
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.MODULE_POSITIONS
 import com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator.PhotonObjectPoseProvider
+import com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator.TargetType
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
 import com.frcteam3636.bunnybots26.utils.autos.APTargetWithTolerance
 import com.frcteam3636.bunnybots26.utils.autos.flipTargetHorizontal
@@ -39,13 +40,9 @@ import edu.wpi.first.wpilibj2.command.Subsystem
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine
 import org.littletonrobotics.junction.Logger
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
-import kotlin.math.pow
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 object Drivetrain : Subsystem {
     private val io =
@@ -183,7 +180,7 @@ object Drivetrain : Subsystem {
             .finallyDo { -> io.setDesiredStates(BRAKE_POSITION) }
     }, emptySet())
 
-    fun autoAlign(targetPose: Translation2d, distance: Distance): Command = Commands.defer({
+    fun autoAlignDistanceAway(targetPose: Translation2d, distance: Distance): Command = Commands.defer({
         val currentPose = PoseEstimator.inputs.estimatedPose
         val robotToTarget = targetPose - currentPose.translation
         val currentDistance = robotToTarget.norm
@@ -191,10 +188,8 @@ object Drivetrain : Subsystem {
             currentDistance< 0.01 -> Translation2d(currentPose.rotation.cos, currentPose.rotation.sin)
             else -> robotToTarget / currentDistance
         }
-
         val endTranslation = targetPose - unitToTarget * distance.inMeters()
         val endRotation = unitToTarget.angle
-
         alignWithAutopilot (
             APTargetWithTolerance (
                 Pose2d(endTranslation, Rotation2d(endRotation.radians))
@@ -202,21 +197,29 @@ object Drivetrain : Subsystem {
         )
     }, emptySet())
 
-    fun alignToClosestPOI(): Command = Commands.defer({
-
-        val distance = 35.inches // TODO() make logic for this when we have an elevator
-
+    fun alignToClosestPOI(distance: Distance): Command = Commands.defer({
         val currentTranslation = PoseEstimator.inputs.estimatedPose.translation
         val closest = Constants.POIS.getNearest(currentTranslation)
-        autoAlign(closest.translation, distance)
+        autoAlignDistanceAway(closest.translation, distance)
+    }, emptySet())
 
+    fun alignToClosestPOIObjectDetected(): Command = Commands.defer({
+
+        val distance = 35.inches
+
+        val towers = PoseEstimator.photonVisionInputs.targets.filter { TargetType.isConeTower(it.type) }
+        val alignTarget = towers.minByOrNull { PoseEstimator.inputs.estimatedPose.translation.getDistance(it.pose.translation.toTranslation2d()) }
+        when (alignTarget) {
+            null -> alignToClosestPOI(distance)
+            else -> autoAlignDistanceAway(alignTarget.pose.translation.toTranslation2d(), distance)
+        }
     }, emptySet())
 
     fun alignAndFlip(target: APTarget, flipH: Boolean, flipV: Boolean): Command {
         var transformedTarget = target
         if (flipH) transformedTarget = flipTargetHorizontal(transformedTarget)
         if (flipV) transformedTarget = flipTargetVertical(transformedTarget)
-        return alignWithAutopilot(transformedTarget as APTargetWithTolerance)
+        return alignWithAutopilot(APTargetWithTolerance(transformedTarget.reference))
     }
 
 

@@ -24,7 +24,7 @@ fun configureBindings() {
     /* main bindings */
 
     controller.rightTrigger().whileTrue(
-        Drivetrain.alignToClosestPOI()
+        Drivetrain.alignToClosestPOIObjectDetected()
     )
 
     /*  default commands   */
@@ -34,7 +34,7 @@ fun configureBindings() {
 //        joystickRight.hid
 //    )
 
-//    Drivetrain.defaultCommand = Drivetrain.driveWithXboxController(controller)
+    Drivetrain.defaultCommand = Drivetrain.driveWithXboxController(controller)
 
     /* zeroing commands */
 
