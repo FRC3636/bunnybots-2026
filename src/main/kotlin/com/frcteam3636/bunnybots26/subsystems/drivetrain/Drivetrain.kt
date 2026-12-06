@@ -8,8 +8,8 @@ import com.frcteam3636.bunnybots26.robot.Robot.Model
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.BRAKE_POSITION
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.DRIVE_BASE_RADIUS
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.MODULE_POSITIONS
-import com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator.PhotonObjectPoseProvider
-import com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator.TargetType
+import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PhotonObjectPoseProvider
+import com.frcteam3636.bunnybots26.subsystems.poseEstimator.TargetType
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
 import com.frcteam3636.bunnybots26.utils.autos.APTargetWithTolerance
 import com.frcteam3636.bunnybots26.utils.autos.flipTargetHorizontal

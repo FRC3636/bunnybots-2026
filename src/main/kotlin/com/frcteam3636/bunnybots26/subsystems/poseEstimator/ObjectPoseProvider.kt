@@ -1,6 +1,5 @@
-package com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator
+package com.frcteam3636.bunnybots26.subsystems.poseEstimator
 
-import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
 import com.frcteam3636.bunnybots26.utils.autos.isRedAlliance
 import com.frcteam3636.bunnybots26.utils.math.*
 import edu.wpi.first.math.geometry.Pose3d

@@ -9,11 +9,12 @@ import com.ctre.phoenix6.signals.NeutralModeValue
 import com.frcteam3636.bunnybots26.CTREDeviceId
 import com.frcteam3636.bunnybots26.TalonFX
 import com.frcteam3636.bunnybots26.utils.math.*
-import edu.wpi.first.units.measure.AngularAcceleration
-import edu.wpi.first.units.measure.AngularVelocity
+import edu.wpi.first.math.geometry.Translation3d
 import edu.wpi.first.units.measure.Distance
 import edu.wpi.first.units.measure.Voltage
 import org.team9432.annotation.Logged
+import kotlin.math.cos
+import kotlin.math.tan
 
 @Logged
 open class ElevatorInputs() {
@@ -24,6 +25,7 @@ open class ElevatorInputs() {
     var leftMotorCurrent = 0.amps
     var rightMotorCurrent = 0.amps
     var setpoint = 0.meters
+    var extension = Translation3d()
 }
 
 interface ElevatorIO {
@@ -32,7 +34,6 @@ interface ElevatorIO {
     fun setVoltage(voltage: Voltage)
 
     fun runToHeight(height: Distance)
-    fun runToHeightWithOverride(height: Distance, velocity: AngularVelocity, acceleration: AngularAcceleration)
 
     fun setEncoderPosition(position: Distance)
 
@@ -46,7 +47,7 @@ class ElevatorIOReal : ElevatorIO {
         }
 
         Feedback.apply {
-            SensorToMechanismRatio = SensorToMechanismRatio
+            SensorToMechanismRatio = ROTOR_TO_MECHANISM_GEAR_RATIO
         }
 
         MotionMagic.apply {
@@ -72,14 +73,16 @@ class ElevatorIOReal : ElevatorIO {
 
     init{
         leftMotor.configurator.apply(motorConfig)
-        rightMotor.setControl(Follower(CTREDeviceId.LeftElevatorMotor.num, MotorAlignmentValue.Opposed))
+        rightMotor.configurator.apply(motorConfig)
 
+        rightMotor.setControl(Follower(CTREDeviceId.LeftElevatorMotor.num, MotorAlignmentValue.Opposed))
 
         BaseStatusSignal.setUpdateFrequencyForAll(
             100.0,
             leftMotor.position,
             rightMotor.position,
             leftMotor.velocity,
+            rightMotor.velocity,
             rightMotor.supplyCurrent,
             leftMotor.supplyCurrent
         )
@@ -92,38 +95,34 @@ class ElevatorIOReal : ElevatorIO {
         inputs.leftMotorVelocity = leftMotor.velocity.value.toLinear(SPOOL_RADIUS)
         inputs.rightMotorVelocity = rightMotor.velocity.value.toLinear(SPOOL_RADIUS)
 
-        inputs.rightMotorCurrent = leftMotor.supplyCurrent.value
+        inputs.rightMotorCurrent = rightMotor.supplyCurrent.value
         inputs.leftMotorCurrent = leftMotor.supplyCurrent.value
 
         inputs.leftMotorHeight = leftMotor.position.value.toLinear(SPOOL_RADIUS)
         inputs.rightMotorHeight = rightMotor.position.value.toLinear(SPOOL_RADIUS)
 
         inputs.setpoint = setPoint
+        inputs.extension = Translation3d(
+            0.meters,
+            inputs.leftMotorHeight/tan(ELEVATOR_ANGLE.inRadians()),
+            inputs.leftMotorHeight/cos(ELEVATOR_ANGLE.inRadians())
+        )
     }
 
     override fun setVoltage(voltage: Voltage) {
         leftMotor.setVoltage(voltage.inVolts())
-        rightMotor.set(voltage.inVolts())
     }
 
     override fun runToHeight(height: Distance) {
-        setPoint = height
-        if(height in MIN_HEIGHT..MAX_HEIGHT){ return }
+        val desiredExtension = height/cos(ELEVATOR_ANGLE.inRadians())
 
-        val desiredMotorAngle = height.toAngular(SPOOL_RADIUS)
+        if(desiredExtension !in MIN_HEIGHT..MAX_HEIGHT){ return }
+
+        setPoint = height
+
+        val desiredMotorAngle = desiredExtension.toAngular(SPOOL_RADIUS)
         val controlRequest = MotionMagicVoltage(desiredMotorAngle)
 
-        leftMotor.setControl(controlRequest)
-    }
-
-    override fun runToHeightWithOverride(
-        height: Distance,
-        velocity: AngularVelocity,
-        acceleration: AngularAcceleration
-    ) {
-        setPoint = height
-        val desiredAngle = height.toAngular(SPOOL_RADIUS)
-        val controlRequest = MotionMagicVoltage(desiredAngle)
         leftMotor.setControl(controlRequest)
     }
 
@@ -151,6 +150,7 @@ class ElevatorIOReal : ElevatorIO {
         val SPOOL_RADIUS = 0.0.meters
         val MAX_HEIGHT = 1.meters
         val MIN_HEIGHT = 0.meters
+        val ELEVATOR_ANGLE = 10.degrees
     }
 }
 

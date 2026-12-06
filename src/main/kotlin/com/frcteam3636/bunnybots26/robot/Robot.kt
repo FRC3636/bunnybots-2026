@@ -177,15 +177,18 @@ object Robot : LoggedRobot() {
         val selectedAuto = Dashboard.autoChooser.selected ?: AutoModes.None
         val alliance = DriverStation.getAlliance().getOrNull()
         val flipH = alliance == DriverStation.Alliance.Red
-        val flipToSide = { side: Drivetrain.FieldSide -> if (alliance == DriverStation.Alliance.Blue) {
-            side == Drivetrain.FieldSide.Left
+
+        val flipToSide = { side: PoseEstimator.FieldSide -> if (alliance == DriverStation.Alliance.Blue) {
+            side == PoseEstimator.FieldSide.Left
         } else {
-            side == Drivetrain.FieldSide.Right
+            side == PoseEstimator.FieldSide.Right
         }}
         if (lastSelectedAuto != selectedAuto) {
             lastSelectedAuto = selectedAuto
             autoCommand = when (selectedAuto) {
                 AutoModes.None -> Commands.none()
+                AutoModes.Test -> Test.getPath(true, false)
+                AutoModes.Cool -> Cool.getPath(false, false)
             }
         }
     }
