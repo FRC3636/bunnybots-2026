@@ -8,6 +8,8 @@ import com.frcteam3636.bunnybots26.Dashboard
 import com.frcteam3636.bunnybots26.Diagnostics
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Cool
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain
+import com.frcteam3636.bunnybots26.subsystems.manipulator.Manipulator
+import com.frcteam3636.bunnybots26.subsystems.pivot.Pivot
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Test
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
 import com.frcteam3636.bunnybots26.subsystems.elevator.Elevator
@@ -38,7 +40,6 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.io.path.Path
 import kotlin.io.path.exists
 import kotlin.jvm.optionals.getOrNull
-
 
 /**
  * The VM is configured to automatically run this object (which basically functions as a singleton
@@ -161,6 +162,8 @@ object Robot : LoggedRobot() {
     /** Start robot subsystems so that their periodic tasks are run */
     private fun configureSubsystems() {
         Drivetrain.register()
+        Pivot.register()
+        Manipulator.register()
 //        Intake.register()
 
         PoseEstimator.register()
@@ -174,17 +177,15 @@ object Robot : LoggedRobot() {
         val selectedAuto = Dashboard.autoChooser.selected ?: AutoModes.None
         val alliance = DriverStation.getAlliance().getOrNull()
         val flipH = alliance == DriverStation.Alliance.Red
-        val flipToSide = { side: PoseEstimator.FieldSide -> if (alliance == DriverStation.Alliance.Blue) {
-            side == PoseEstimator.FieldSide.Left
+        val flipToSide = { side: Drivetrain.FieldSide -> if (alliance == DriverStation.Alliance.Blue) {
+            side == Drivetrain.FieldSide.Left
         } else {
-            side == PoseEstimator.FieldSide.Right
+            side == Drivetrain.FieldSide.Right
         }}
         if (lastSelectedAuto != selectedAuto) {
             lastSelectedAuto = selectedAuto
             autoCommand = when (selectedAuto) {
                 AutoModes.None -> Commands.none()
-                AutoModes.Test -> Test.getPath(true, false)
-                AutoModes.Cool -> Cool.getPath(false, false)
             }
         }
     }
