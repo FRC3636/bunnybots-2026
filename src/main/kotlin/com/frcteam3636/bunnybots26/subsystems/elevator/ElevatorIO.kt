@@ -148,9 +148,9 @@ class ElevatorIOReal : ElevatorIO {
         val PID_GAINS = PIDGains(5.0, 0.0, 0.0)
         val ROTOR_TO_MECHANISM_GEAR_RATIO = 3.0
         val SPOOL_RADIUS = 0.0.meters
-        val MAX_HEIGHT = 1.meters
-        val MIN_HEIGHT = 0.meters
-        val ELEVATOR_ANGLE = 10.degrees
+        val MAX_HEIGHT = 0.4697476.meters
+        val MIN_HEIGHT = 1.587373.meters
+        val ELEVATOR_ANGLE = 68.750000.degrees
     }
 }
 

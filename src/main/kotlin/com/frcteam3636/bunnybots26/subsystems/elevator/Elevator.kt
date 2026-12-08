@@ -28,22 +28,6 @@ object Elevator : Subsystem {
     val isBlocked get() = inputs.leftMotorCurrent > Constants.CURRENT_LIMIT || inputs.rightMotorCurrent > Constants.CURRENT_LIMIT
     val isAtTarget get() = inputs.leftMotorHeight.inMeters() - desiredHeight.inMeters() < Constants.ELEVATOR_TOLERANCE.inMeters()
 
-    private val sysID = SysIdRoutine(
-        SysIdRoutine.Config(
-            null,
-            null,
-            null,
-            {
-                    state -> Logger.recordOutput("SysIdTestState", state.toString())
-            }
-        ),
-        SysIdRoutine.Mechanism(
-            io::setVoltage,
-            null,
-            this
-        )
-    )
-
     override fun periodic() {
         io.updateInputs(inputs)
         Logger.processInputs("Elevator", inputs)
@@ -54,11 +38,8 @@ object Elevator : Subsystem {
             desiredHeight = position.height
             this.position = position
             io.runToHeight(desiredHeight)
-        },{
-            if(isBlocked){
-
-            }
-        }).until { isAtTarget || isBlocked }
+        },{}
+        ).until { isAtTarget || isBlocked }
 
     fun runHoming(): Command =
         runEnd({
@@ -74,19 +55,15 @@ object Elevator : Subsystem {
         io.setBrakeMode(true)
     })
 
-    fun sysIdQuasistatic(direction: Direction): Command = sysID.quasistatic(direction)
+    enum class Position(val height: Distance){
+        Stowed(0.meters),
+        Intake(1.0.meters),
+        ScoreLow(0.8.meters),
+        ScoreHigh(1.2.meters),
+    }
 
-    fun sysIdDynamic(direction: Direction): Command = sysID.dynamic(direction)
-}
-
-enum class Position(val height: Distance){
-    Stowed(0.meters),
-    Intake(1.0.meters),
-    ScoreLow(1.0.meters),
-    ScoreHigh(1.0.meters),
-}
-
-object Constants{
-    val ELEVATOR_TOLERANCE = 0.75.inches
-    val CURRENT_LIMIT = 1.9.amps
+    object Constants{
+        val ELEVATOR_TOLERANCE = 0.75.inches
+        val CURRENT_LIMIT = 1.9.amps
+    }
 }

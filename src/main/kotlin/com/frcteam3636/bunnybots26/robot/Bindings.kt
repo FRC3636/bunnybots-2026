@@ -2,6 +2,8 @@ package com.frcteam3636.bunnybots26.robot
 
 import com.ctre.phoenix6.SignalLogger
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain
+import com.frcteam3636.bunnybots26.subsystems.elevator.Elevator
+import com.frcteam3636.bunnybots26.subsystems.pivot.Pivot
 import com.revrobotics.util.StatusLogger
 import edu.wpi.first.math.geometry.Rotation2d
 import edu.wpi.first.wpilibj2.command.Commands
@@ -51,6 +53,37 @@ fun configureBindings() {
             Drivetrain.zeroGyro(offset = Rotation2d.k180deg)
         ).ignoringDisable(true)
     )
+
+    controller.povLeft().onTrue(
+        Commands.parallel(
+            Elevator.getToHeight(Elevator.Position.ScoreLow),
+            Pivot.goToAngle(Pivot.Position.Score)
+        )
+    )
+
+    controller.povRight().onTrue(
+        Commands.parallel(
+            Elevator.getToHeight(Elevator.Position.ScoreHigh),
+            Pivot.goToAngle(Pivot.Position.Score)
+        )
+    )
+
+    controller.povDown().onTrue(
+        Commands.parallel(
+            Elevator.getToHeight(Elevator.Position.Stowed),
+            Pivot.goToAngle(Pivot.Position.Stowed)
+        )
+    )
+
+    controller.povUp().onTrue(
+        Commands.parallel(
+            Elevator.getToHeight(Elevator.Position.Intake),
+            Pivot.goToAngle(Pivot.Position.Intake)
+        )
+    )
+
+
+
 
     joystickLeft.button(8).onTrue(
         Commands.sequence(

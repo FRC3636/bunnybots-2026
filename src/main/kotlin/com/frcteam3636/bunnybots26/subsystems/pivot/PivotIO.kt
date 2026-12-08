@@ -33,7 +33,7 @@ interface PivotIO{
     fun setSpeed(percentage: Double)
     fun setVoltage(volts: Voltage)
     fun updateInputs(inputs: PivotInputs)
-    fun setPivotAngle(angle: Angle)
+    fun goToAngle(angle: Angle)
     fun zeroEncoder()
 }
 
@@ -96,7 +96,7 @@ class PivotIOReal : PivotIO{
         inputs.pivotAngle = pivotMotor.position.value
     }
 
-    override fun setPivotAngle(angle: Angle) {
+    override fun goToAngle(angle: Angle) {
         if(angle in PIVOT_MIN..PIVOT_MAX){
             setPoint = angle
             Logger.recordOutput("Pivot Setpoint", angle)

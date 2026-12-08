@@ -26,15 +26,21 @@ object Pivot : Subsystem{
             abs((inputs.pivotAngle - inputs.desiredAngle).inDegrees()) < 3
         }
 
-    fun setPivotPosition(position: Position): Command =
+
+    fun goToAngle(position: Position): Command =
         run{
-            io.setPivotAngle(position.angle)
+            io.goToAngle(position.angle)
         }
 
     fun setPivotVoltage(volts: Voltage): Command = runEnd(
         {io.setVoltage(volts)},
         {io.setVoltage(0.volts)}
     )
+
+    fun zeroEncoder(): Command = runOnce{
+        io.zeroEncoder()
+    }
+
 
     override fun periodic() {
         io.updateInputs(inputs)
@@ -46,6 +52,7 @@ object Pivot : Subsystem{
         Intake(1.0.degrees),
         Score(1.0.degrees),
     }
+
 }
 
 
