@@ -33,6 +33,8 @@ enum class CTREDeviceId(val num: Int, val bus: CANBus) {
 
     RightElevatorMotor(31, canivoreBus),
 
+    PivotEncoder(43, canivoreBus),
+
 }
 
 fun CANcoder(id: CTREDeviceId) = CANcoder(id.num, id.bus)

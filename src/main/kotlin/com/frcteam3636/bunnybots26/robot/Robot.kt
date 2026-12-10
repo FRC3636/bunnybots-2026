@@ -11,6 +11,8 @@ import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Test
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
 import com.frcteam3636.bunnybots26.subsystems.elevator.Elevator
+import com.frcteam3636.bunnybots26.subsystems.manipulator.Manipulator
+import com.frcteam3636.bunnybots26.subsystems.pivot.Pivot
 import com.frcteam3636.version.BUILD_DATE
 import com.frcteam3636.version.DIRTY
 import com.frcteam3636.version.GIT_BRANCH
@@ -38,7 +40,6 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.io.path.Path
 import kotlin.io.path.exists
 import kotlin.jvm.optionals.getOrNull
-
 
 /**
  * The VM is configured to automatically run this object (which basically functions as a singleton
@@ -161,8 +162,8 @@ object Robot : LoggedRobot() {
     /** Start robot subsystems so that their periodic tasks are run */
     private fun configureSubsystems() {
         Drivetrain.register()
-//        Intake.register()
-
+        Pivot.register()
+        Manipulator.register()
         PoseEstimator.register()
         Elevator.register()
     }
@@ -217,6 +218,7 @@ object Robot : LoggedRobot() {
 
     override fun autonomousExit() {
         autoCommand?.cancel()
+        Drivetrain.stop()
     }
 
     override fun teleopInit() {
