@@ -8,6 +8,7 @@ import com.frcteam3636.bunnybots26.robot.Robot.Model
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.BRAKE_POSITION
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.DRIVE_BASE_RADIUS
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.MODULE_POSITIONS
+import com.frcteam3636.bunnybots26.subsystems.elevator.Elevator
 import com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator.PhotonObjectPoseProvider
 import com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator.TargetType
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
@@ -63,7 +64,7 @@ object Drivetrain : Subsystem {
                         val (driveId, turnId, encoderId) = ids
                         Mk5nSwerveModule(
                             DrivingTalon(
-                                driveId, // TODO() Ensure this reversing does not affect odometry negatively
+                                driveId,
                                 inverted = when (driveCorner) {
                                     DrivetrainCorner.FRONT_LEFT -> true
                                     DrivetrainCorner.FRONT_RIGHT -> false
@@ -204,13 +205,23 @@ object Drivetrain : Subsystem {
     }, emptySet())
 
     fun alignToClosestPOIObjectDetected(): Command = Commands.defer({
-
-        val distance = 35.inches
-
-        val towers = PoseEstimator.photonVisionInputs.targets.filter { TargetType.isConeTower(it.type) }
+        val distance = Elevator.nextSetpoint.getDistanceForward()
+        val towers = PoseEstimator.photonVisionInputs.targets.filter { it.pose.z >= 15.inches.inMeters() } // .filter { TargetType.isConeTower(it.type) }
         val alignTarget = towers.minByOrNull { PoseEstimator.inputs.estimatedPose.translation.getDistance(it.pose.translation.toTranslation2d()) }
         when (alignTarget) {
             null -> alignToClosestPOI(distance)
+            else -> autoAlignDistanceAway(alignTarget.pose.translation.toTranslation2d(), distance)
+        }
+    }, emptySet())
+
+    fun autoIntake(): Command = Commands.defer({
+
+        val distance = 2.inches
+
+        val cones = PoseEstimator.photonVisionInputs.targets.filter { TargetType.isAllianceTarget(it.type) }
+        val alignTarget = cones.minByOrNull { PoseEstimator.inputs.estimatedPose.translation.getDistance(it.pose.translation.toTranslation2d()) }
+        when (alignTarget) {
+            null -> stop()
             else -> autoAlignDistanceAway(alignTarget.pose.translation.toTranslation2d(), distance)
         }
     }, emptySet())
@@ -359,7 +370,7 @@ object Drivetrain : Subsystem {
         /** Unit: Rotations per second */
         const val ROTATION_SENSITIVITY = 1.0
 
-        const val JOYSTICK_DEADBAND = 0.3
+        const val JOYSTICK_DEADBAND = 0.1
 
         val FRONT_LEFT_CONSTANTS = TunerConstants.FrontLeft!!
         val FRONT_RIGHT_CONSTANTS = TunerConstants.FrontRight!!

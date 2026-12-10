@@ -141,10 +141,10 @@ data class TargetObject(
 }
 
 enum class TargetType(val id: Int){
-    RedCone(1),
+    RedCone(2),
     BlueCone(0),
-    WhiteCone(2),
-    ConeTower(3),
+    WhiteCone(3),
+    ConeTower(1),
     UnknownID(4);
 
     companion object {

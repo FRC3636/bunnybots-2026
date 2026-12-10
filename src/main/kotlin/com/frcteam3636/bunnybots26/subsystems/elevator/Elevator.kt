@@ -10,8 +10,6 @@ import edu.wpi.first.units.measure.Distance
 import edu.wpi.first.wpilibj2.command.Command
 import edu.wpi.first.wpilibj2.command.Commands
 import edu.wpi.first.wpilibj2.command.Subsystem
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction
 import org.littletonrobotics.junction.Logger
 
 object Elevator : Subsystem {
@@ -22,68 +20,58 @@ object Elevator : Subsystem {
 
     val inputs = LoggedElevatorInputs()
 
-    var position = Position.Stowed
+    var currentSetpoint = Position.Stowed
+    var nextSetpoint = Position.ScoreLow
+
     private var desiredHeight = 0.meters
 
     val isBlocked get() = inputs.leftMotorCurrent > Constants.CURRENT_LIMIT || inputs.rightMotorCurrent > Constants.CURRENT_LIMIT
-    val isAtTarget get() = inputs.leftMotorHeight.inMeters() - desiredHeight.inMeters() < Constants.ELEVATOR_TOLERANCE.inMeters()
-
-    private val sysID = SysIdRoutine(
-        SysIdRoutine.Config(
-            null,
-            null,
-            null,
-            {
-                    state -> Logger.recordOutput("SysIdTestState", state.toString())
-            }
-        ),
-        SysIdRoutine.Mechanism(
-            io::setVoltage,
-            null,
-            this
-        )
-    )
+    val isAtTarget get() = inputs.height.inMeters() - desiredHeight.inMeters() < Constants.ELEVATOR_TOLERANCE.inMeters()
 
     override fun periodic() {
         io.updateInputs(inputs)
         Logger.processInputs("Elevator", inputs)
     }
 
-    fun getToHeight(position: Position): Command =
-        startEnd({
-            desiredHeight = position.height
-            this.position = position
-            io.runToHeight(desiredHeight)
-        },{
-            if(isBlocked){
-
-            }
-        }).until { isAtTarget || isBlocked }
-
-    fun runHoming(): Command =
-        runEnd({
-            io.setVoltage((-1).volts)
-        },{
-            io.setVoltage(0.volts)
-            io.setEncoderPosition(0.meters)
-        }).until { isBlocked }
-
-    fun coast(): Command = Commands.startEnd({
-        io.setBrakeMode(false)
-    }, {
-        io.setBrakeMode(true)
+    fun goToPosition(position: Position) = Commands.run({
+        currentSetpoint = position
+        io.runToHeight(position.height)
     })
 
-    fun sysIdQuasistatic(direction: Direction): Command = sysID.quasistatic(direction)
+    fun goToSetpoint(): Command = Commands.run({
+        currentSetpoint = nextSetpoint
+        io.runToHeight(nextSetpoint.height)
+    })
 
-    fun sysIdDynamic(direction: Direction): Command = sysID.dynamic(direction)
+    fun stow(): Command = Commands.run({
+        currentSetpoint = Position.Stowed
+        io.runToHeight(Position.Stowed.height)
+    })
+
+    fun runHoming(): Command = runEnd(
+        { io.setVoltage((-1).volts) },
+        {
+            io.setVoltage(0.volts)
+            io.setEncoderPosition(0.meters)
+        }
+    ).until { isBlocked }
+
+    fun setBrakeMode(brake: Boolean): Command = Commands.run(
+        { io.setBrakeMode(brake) },
+    )
+
 }
 
 enum class Position(val height: Distance){
     Stowed(0.meters),
-    Intake(1.0.meters),
+    IntakeLow(1.0.meters),
+    IntakeHigh(1.0.meters),
     ScoreLow(1.0.meters),
-    ScoreHigh(1.0.meters),
+    ScoreHigh(1.0.meters);
+
+    fun getDistanceForward(): Distance {
+        return this.height * ElevatorIOReal.ELEVATOR_SLOPE
+    }
 }
 
 object Constants{

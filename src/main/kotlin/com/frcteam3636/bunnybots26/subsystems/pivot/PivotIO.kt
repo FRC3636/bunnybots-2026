@@ -97,12 +97,14 @@ class PivotIOReal : PivotIO{
     }
 
     override fun setPivotAngle(angle: Angle) {
-        if(angle in PIVOT_MIN..PIVOT_MAX){
-            setPoint = angle
-            Logger.recordOutput("Pivot Setpoint", angle)
-            pivotMotor.setControl(positionControl.withPosition(angle)
-                .withFeedForward(sin(pivotMotor.position.value.inRadians()) * GRAVITY_COMPENSATION_GAIN))
+        if(angle !in PIVOT_MIN..PIVOT_MAX){
+            println("Bad Pivot angle: $angle")
+            return
         }
+        setPoint = angle
+        Logger.recordOutput("Pivot Setpoint", angle)
+        pivotMotor.setControl(positionControl.withPosition(angle)
+            .withFeedForward(sin(pivotMotor.position.value.inRadians()) * GRAVITY_COMPENSATION_GAIN))
     }
 
     override fun zeroEncoder() {

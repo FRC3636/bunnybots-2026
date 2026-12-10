@@ -27,7 +27,7 @@ object Pivot : Subsystem{
         }
 
     fun setPivotPosition(position: Position): Command =
-        run{
+        run {
             io.setPivotAngle(position.angle)
         }
 
@@ -43,7 +43,8 @@ object Pivot : Subsystem{
 
     enum class Position(val angle: Angle){
         Stowed(0.0.degrees),
-        Intake(1.0.degrees),
+        IntakeLow(1.0.degrees),
+        IntakeHigh(1.0.degrees),
         Score(1.0.degrees),
     }
 }

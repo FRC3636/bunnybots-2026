@@ -2,6 +2,10 @@ package com.frcteam3636.bunnybots26.robot
 
 import com.ctre.phoenix6.SignalLogger
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain
+import com.frcteam3636.bunnybots26.subsystems.elevator.Elevator
+import com.frcteam3636.bunnybots26.subsystems.elevator.Position
+import com.frcteam3636.bunnybots26.subsystems.manipulator.Manipulator
+import com.frcteam3636.bunnybots26.subsystems.pivot.Pivot
 import com.revrobotics.util.StatusLogger
 import edu.wpi.first.math.geometry.Rotation2d
 import edu.wpi.first.wpilibj2.command.Commands
@@ -23,18 +27,55 @@ fun configureBindings() {
 
     /* main bindings */
 
-    controller.rightTrigger().whileTrue(
-        Drivetrain.alignToClosestPOIObjectDetected()
+    joystickLeft.button(1).whileTrue(
+        Drivetrain.alignToClosestPOIObjectDetected() //TODO(): Elevator distance forward based align logic
+    )
+    joystickLeft.button(2).whileTrue(
+        Drivetrain.autoIntake()
+    )
+
+    joystickRight.button(1).whileTrue(
+        Manipulator.outtake()
+    )
+
+    controller.leftTrigger().whileTrue(
+        Commands.parallel(
+            Pivot.setPivotPosition(Pivot.Position.IntakeHigh),
+            Elevator.goToPosition(Position.IntakeHigh),
+            Manipulator.intake()
+        )
+    )
+    controller.leftBumper().whileTrue(
+        Commands.parallel(
+            Pivot.setPivotPosition(Pivot.Position.IntakeLow),
+            Elevator.goToPosition(Position.IntakeLow),
+            Manipulator.intake()
+        )
+    )
+    controller.rightBumper().whileTrue(
+        Elevator.goToSetpoint()
+    )
+    controller.y().onTrue(
+        Commands.runOnce(
+            { Elevator.nextSetpoint = Position.ScoreHigh }
+        )
+    )
+    controller.a().onTrue(
+        Commands.runOnce(
+            { Elevator.nextSetpoint = Position.ScoreLow }
+        )
     )
 
     /*  default commands   */
 
-//    Drivetrain.defaultCommand = Drivetrain.driveWithJoysticks (
-//        joystickLeft.hid,
-//        joystickRight.hid
-//    )
+    Drivetrain.defaultCommand = Drivetrain.driveWithJoysticks (
+        joystickLeft.hid,
+        joystickRight.hid
+    )
 
-    Drivetrain.defaultCommand = Drivetrain.driveWithXboxController(controller)
+    Elevator.defaultCommand = Elevator.stow()
+
+//    Drivetrain.defaultCommand = Drivetrain.driveWithXboxController(controller)
 
     /* zeroing commands */
 

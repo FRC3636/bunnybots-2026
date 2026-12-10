@@ -9,33 +9,27 @@ import com.ctre.phoenix6.signals.NeutralModeValue
 import com.frcteam3636.bunnybots26.CTREDeviceId
 import com.frcteam3636.bunnybots26.TalonFX
 import com.frcteam3636.bunnybots26.utils.math.*
-import edu.wpi.first.units.measure.AngularAcceleration
-import edu.wpi.first.units.measure.AngularVelocity
 import edu.wpi.first.units.measure.Distance
 import edu.wpi.first.units.measure.Voltage
 import org.team9432.annotation.Logged
 
 @Logged
-open class ElevatorInputs() {
+open class ElevatorInputs {
     var leftMotorVelocity = 0.metersPerSecond
     var rightMotorVelocity = 0.metersPerSecond
-    var leftMotorHeight = 0.meters
-    var rightMotorHeight = 0.meters
     var leftMotorCurrent = 0.amps
     var rightMotorCurrent = 0.amps
+    var leftMotorPosition = 0.rotations
+    var rightMotorPosition = 0.rotations
+    var height = 0.meters
     var setpoint = 0.meters
 }
 
 interface ElevatorIO {
     fun updateInputs(inputs: ElevatorInputs)
-
     fun setVoltage(voltage: Voltage)
-
     fun runToHeight(height: Distance)
-    fun runToHeightWithOverride(height: Distance, velocity: AngularVelocity, acceleration: AngularAcceleration)
-
     fun setEncoderPosition(position: Distance)
-
     fun setBrakeMode(enabled: Boolean)
 }
 
@@ -44,28 +38,24 @@ class ElevatorIOReal : ElevatorIO {
         Slot0.apply {
             pidGains = PID_GAINS
         }
-
         Feedback.apply {
-            SensorToMechanismRatio = SensorToMechanismRatio
+            SensorToMechanismRatio = ROTOR_TO_MECHANISM_GEAR_RATIO
         }
-
         MotionMagic.apply {
             MotionMagicCruiseVelocity = PROFILE_VELOCITY.inRotationsPerSecond()
             MotionMagicJerk = PROFILE_JERK
             MotionMagicAcceleration = PROFILE_ACCELERATION
         }
-
         MotorOutput.apply {
             NeutralMode = NeutralModeValue.Brake
         }
-
         CurrentLimits.apply {
             SupplyCurrentLimit = 40.0
             SupplyCurrentLowerLimit = 30.0
             SupplyCurrentLowerTime = 1.0
         }
-
     }
+
     var setPoint = 0.0.meters
     var leftMotor = TalonFX(CTREDeviceId.LeftElevatorMotor)
     var rightMotor = TalonFX(CTREDeviceId.RightElevatorMotor)
@@ -73,8 +63,6 @@ class ElevatorIOReal : ElevatorIO {
     init{
         leftMotor.configurator.apply(motorConfig)
         rightMotor.setControl(Follower(CTREDeviceId.LeftElevatorMotor.num, MotorAlignmentValue.Opposed))
-
-
         BaseStatusSignal.setUpdateFrequencyForAll(
             100.0,
             leftMotor.position,
@@ -85,19 +73,17 @@ class ElevatorIOReal : ElevatorIO {
         )
         leftMotor.optimizeBusUtilization()
         rightMotor.optimizeBusUtilization()
-
     }
 
     override fun updateInputs(inputs: ElevatorInputs) {
         inputs.leftMotorVelocity = leftMotor.velocity.value.toLinear(SPOOL_RADIUS)
         inputs.rightMotorVelocity = rightMotor.velocity.value.toLinear(SPOOL_RADIUS)
-
         inputs.rightMotorCurrent = leftMotor.supplyCurrent.value
         inputs.leftMotorCurrent = leftMotor.supplyCurrent.value
-
-        inputs.leftMotorHeight = leftMotor.position.value.toLinear(SPOOL_RADIUS)
-        inputs.rightMotorHeight = rightMotor.position.value.toLinear(SPOOL_RADIUS)
-
+        inputs.leftMotorPosition = leftMotor.position.value
+        inputs.rightMotorPosition = rightMotor.position.value
+        val height = leftMotor.position.value.toLinear(SPOOL_RADIUS)
+        inputs.height = height
         inputs.setpoint = setPoint
     }
 
@@ -108,22 +94,9 @@ class ElevatorIOReal : ElevatorIO {
 
     override fun runToHeight(height: Distance) {
         setPoint = height
-        if(height in MIN_HEIGHT..MAX_HEIGHT){ return }
-
+        if(height !in MIN_HEIGHT..MAX_HEIGHT){ return }
         val desiredMotorAngle = height.toAngular(SPOOL_RADIUS)
         val controlRequest = MotionMagicVoltage(desiredMotorAngle)
-
-        leftMotor.setControl(controlRequest)
-    }
-
-    override fun runToHeightWithOverride(
-        height: Distance,
-        velocity: AngularVelocity,
-        acceleration: AngularAcceleration
-    ) {
-        setPoint = height
-        val desiredAngle = height.toAngular(SPOOL_RADIUS)
-        val controlRequest = MotionMagicVoltage(desiredAngle)
         leftMotor.setControl(controlRequest)
     }
 
@@ -142,15 +115,17 @@ class ElevatorIOReal : ElevatorIO {
         }
     }
 
-    companion object Constants{
+    companion object Constants {
         val PROFILE_ACCELERATION = 50.0
         val PROFILE_JERK = 0.0
-        private val PROFILE_VELOCITY = 350.inchesPerSecond.toAngular(1.meters)
+        val PROFILE_VELOCITY = 350.inchesPerSecond.toAngular(1.meters)
         val PID_GAINS = PIDGains(5.0, 0.0, 0.0)
         val ROTOR_TO_MECHANISM_GEAR_RATIO = 3.0
         val SPOOL_RADIUS = 0.0.meters
         val MAX_HEIGHT = 1.meters
         val MIN_HEIGHT = 0.meters
+        val MAX_FORWARD_EXTENSION = 1.meters
+        val ELEVATOR_SLOPE = MAX_FORWARD_EXTENSION / MAX_HEIGHT
     }
 }
 
