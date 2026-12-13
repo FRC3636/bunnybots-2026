@@ -26,10 +26,14 @@ object Pivot : Subsystem{
             abs((inputs.pivotAngle - inputs.desiredAngle).inDegrees()) < 3
         }
 
-    fun setPivotPosition(position: Position): Command =
+    fun goToPivotPosition(position: Position): Command =
         run {
-            io.setPivotAngle(position.angle)
+            io.goToPivotAngle(position.angle)
         }
+
+    fun setPivotAngle(angle: Angle): Command = runOnce {
+        io.setPivotAngle(angle)
+    }
 
     fun setPivotVoltage(volts: Voltage): Command = runEnd(
         {io.setVoltage(volts)},
@@ -43,9 +47,9 @@ object Pivot : Subsystem{
 
     enum class Position(val angle: Angle){
         Stowed(0.0.degrees),
-        IntakeLow(1.0.degrees),
-        IntakeHigh(1.0.degrees),
-        Score(1.0.degrees),
+        IntakeLow(75.0.degrees),
+        IntakeHigh(44.7.degrees),
+        Score(0.0.degrees),
     }
 }
 

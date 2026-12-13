@@ -11,6 +11,7 @@ import edu.wpi.first.wpilibj2.command.Command
 import edu.wpi.first.wpilibj2.command.Commands
 import edu.wpi.first.wpilibj2.command.Subsystem
 import org.littletonrobotics.junction.Logger
+import kotlin.math.abs
 
 object Elevator : Subsystem {
     private val io : ElevatorIO = when(Robot.model){
@@ -23,38 +24,41 @@ object Elevator : Subsystem {
     var currentSetpoint = Position.Stowed
     var nextSetpoint = Position.ScoreLow
 
-    private var desiredHeight = 0.meters
-
     val isBlocked get() = inputs.leftMotorCurrent > Constants.CURRENT_LIMIT || inputs.rightMotorCurrent > Constants.CURRENT_LIMIT
-    val isAtTarget get() = inputs.height.inMeters() - desiredHeight.inMeters() < Constants.ELEVATOR_TOLERANCE.inMeters()
+    val isAtTarget get() = abs(inputs.height.inMeters() - currentSetpoint.height.inMeters()) < Constants.ELEVATOR_TOLERANCE.inMeters()
 
     override fun periodic() {
         io.updateInputs(inputs)
         Logger.processInputs("Elevator", inputs)
     }
 
-    fun goToPosition(position: Position) = Commands.run({
+    fun goToPosition(position: Position) = Commands.startEnd({
         currentSetpoint = position
         io.runToHeight(position.height)
-    })
+    }, {}, Elevator)
 
     fun goToSetpoint(): Command = Commands.run({
         currentSetpoint = nextSetpoint
         io.runToHeight(nextSetpoint.height)
     })
 
-    fun stow(): Command = Commands.run({
+    fun stow(): Command = Commands.startEnd({
         currentSetpoint = Position.Stowed
         io.runToHeight(Position.Stowed.height)
-    })
+    }, {}, Elevator)
 
-    fun runHoming(): Command = runEnd(
-        { io.setVoltage((-1).volts) },
-        {
-            io.setVoltage(0.volts)
-            io.setEncoderPosition(0.meters)
-        }
-    ).until { isBlocked }
+//    fun runHoming(): Command = runEnd(
+//        { io.setVoltage((-1).volts) },
+//        {
+//            io.setVoltage(0.volts)
+//            io.setEncoderPosition(0.meters)
+//        }
+//    ).until { isBlocked }
+
+
+    fun runHoming(): Command = runOnce(
+        { io.setEncoderPosition(0.meters) }
+    )
 
     fun setBrakeMode(brake: Boolean): Command = Commands.run(
         { io.setBrakeMode(brake) },
@@ -64,10 +68,9 @@ object Elevator : Subsystem {
 
 enum class Position(val height: Distance){
     Stowed(0.meters),
-    IntakeLow(1.0.meters),
-    IntakeHigh(1.0.meters),
-    ScoreLow(1.0.meters),
-    ScoreHigh(1.0.meters);
+    IntakeHigh(30.inches),
+    ScoreLow(0.5.meters),
+    ScoreHigh(74.inches),;
 
     fun getDistanceForward(): Distance {
         return this.height * ElevatorIOReal.ELEVATOR_SLOPE

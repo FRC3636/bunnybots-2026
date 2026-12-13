@@ -24,7 +24,7 @@ class ManipulatorIOReal : ManipulatorIO {
     private val manipulatorMotor = TalonFX(CTREDeviceId.IntakeMotor).apply {
         configurator.apply(
             TalonFXConfiguration().apply {
-                MotorOutput.Inverted = WHEEL_MOTOR_DIRECTION
+                MotorOutput.Inverted = InvertedValue.Clockwise_Positive
             }
         )
     }
@@ -41,9 +41,5 @@ class ManipulatorIOReal : ManipulatorIO {
         inputs.manipulatorMotorVoltage = manipulatorMotor.supplyVoltage.value
         inputs.manipulatorMotorCurrent = manipulatorMotor.supplyCurrent.value
         inputs.manipulatorMotorVelocity = manipulatorMotor.velocity.value
-    }
-
-    companion object Constants {
-        val WHEEL_MOTOR_DIRECTION = InvertedValue.CounterClockwise_Positive
     }
 }

@@ -48,15 +48,8 @@ import kotlin.math.hypot
 object Drivetrain : Subsystem {
     private val io =
         when (Robot.model) {
-            Model.SIMULATION -> DrivetrainIOSim(
-                gyro = TODO(),
-                modules = TODO(),
-                kinematics = TODO(),
-                odometryPositions = TODO(),
-                odometryTimestamps = TODO(),
-                odometryYawPositions = TODO(),
-                validTimestamps = TODO(),
-                signals = TODO()
+            Model.SIMULATION -> DrivetrainIOReal(
+                modules = TODO()
             )
             Model.COMPETITION ->
                 DrivetrainIOReal(
@@ -434,12 +427,12 @@ object Drivetrain : Subsystem {
 
             companion object {
                 fun getNearest(robotTranslation: Translation2d): POIS =
-                    POIS.entries.minBy { robotTranslation.getDistance(it.translation) }
+                    entries.minBy { robotTranslation.getDistance(it.translation) }
 
                 fun getNearestWithinFov(robotPose: Pose2d): POIS? {
                     val robotAngle = robotPose.rotation.radians
                     val fovOffset = PhotonObjectPoseProvider.FOV.inRadians() / 2.0
-                    return POIS.entries.filter {
+                    return entries.filter {
                         val angleToPose = atan2(it.translation.y - robotPose.y, it.translation.x - robotPose.x)
                         val deltaAngle = MathUtil.angleModulus(angleToPose - robotAngle)
                         abs(deltaAngle) < fovOffset

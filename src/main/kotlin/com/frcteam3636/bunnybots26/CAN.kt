@@ -26,7 +26,7 @@ enum class CTREDeviceId(val num: Int, val bus: CANBus) {
     PigeonGyro(20, canivoreBus),
 
     IntakeMotor(22, canivoreBus),
-    IntakePivotEncoder(43, canivoreBus),
+    IntakePivotMotor(43, canivoreBus),
 
 
     LeftElevatorMotor(30, canivoreBus),

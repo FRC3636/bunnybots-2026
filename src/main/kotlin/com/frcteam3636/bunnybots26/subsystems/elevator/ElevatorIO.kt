@@ -4,6 +4,7 @@ import com.ctre.phoenix6.BaseStatusSignal
 import com.ctre.phoenix6.configs.TalonFXConfiguration
 import com.ctre.phoenix6.controls.Follower
 import com.ctre.phoenix6.controls.MotionMagicVoltage
+import com.ctre.phoenix6.signals.InvertedValue
 import com.ctre.phoenix6.signals.MotorAlignmentValue
 import com.ctre.phoenix6.signals.NeutralModeValue
 import com.frcteam3636.bunnybots26.CTREDeviceId
@@ -23,6 +24,8 @@ open class ElevatorInputs {
     var rightMotorPosition = 0.rotations
     var height = 0.meters
     var setpoint = 0.meters
+    var leftMotorVoltage = 0.volts
+    var rightMotorVoltage = 0.volts
 }
 
 interface ElevatorIO {
@@ -47,7 +50,30 @@ class ElevatorIOReal : ElevatorIO {
             MotionMagicAcceleration = PROFILE_ACCELERATION
         }
         MotorOutput.apply {
-            NeutralMode = NeutralModeValue.Brake
+            Inverted = InvertedValue.Clockwise_Positive
+            NeutralMode = NeutralModeValue.Coast
+        }
+        CurrentLimits.apply {
+            SupplyCurrentLimit = 40.0
+            SupplyCurrentLowerLimit = 30.0
+            SupplyCurrentLowerTime = 1.0
+        }
+    }
+    var rightMotorConfig = TalonFXConfiguration().apply {
+        Slot0.apply {
+            pidGains = PID_GAINS
+        }
+        Feedback.apply {
+            SensorToMechanismRatio = ROTOR_TO_MECHANISM_GEAR_RATIO
+        }
+        MotionMagic.apply {
+            MotionMagicCruiseVelocity = PROFILE_VELOCITY.inRotationsPerSecond()
+            MotionMagicJerk = PROFILE_JERK
+            MotionMagicAcceleration = PROFILE_ACCELERATION
+        }
+        MotorOutput.apply {
+            Inverted = InvertedValue.Clockwise_Positive
+            NeutralMode = NeutralModeValue.Coast
         }
         CurrentLimits.apply {
             SupplyCurrentLimit = 40.0
@@ -62,7 +88,8 @@ class ElevatorIOReal : ElevatorIO {
 
     init{
         leftMotor.configurator.apply(motorConfig)
-        rightMotor.setControl(Follower(CTREDeviceId.LeftElevatorMotor.num, MotorAlignmentValue.Opposed))
+        rightMotor.configurator.apply(rightMotorConfig)
+//        setControl(Follower(CTREDeviceId.LeftElevatorMotor.num, MotorAlignmentValue.Opposed))
         BaseStatusSignal.setUpdateFrequencyForAll(
             100.0,
             leftMotor.position,
@@ -85,6 +112,8 @@ class ElevatorIOReal : ElevatorIO {
         val height = leftMotor.position.value.toLinear(SPOOL_RADIUS)
         inputs.height = height
         inputs.setpoint = setPoint
+        inputs.leftMotorVoltage = leftMotor.supplyVoltage.value
+        inputs.rightMotorVoltage = rightMotor.supplyVoltage.value
     }
 
     override fun setVoltage(voltage: Voltage) {
@@ -98,6 +127,7 @@ class ElevatorIOReal : ElevatorIO {
         val desiredMotorAngle = height.toAngular(SPOOL_RADIUS)
         val controlRequest = MotionMagicVoltage(desiredMotorAngle)
         leftMotor.setControl(controlRequest)
+        rightMotor.setControl(controlRequest)
     }
 
     override fun setEncoderPosition(position: Distance) {
@@ -106,25 +136,20 @@ class ElevatorIOReal : ElevatorIO {
     }
 
     override fun setBrakeMode(enabled: Boolean) {
-        if(enabled){
-            leftMotor.setNeutralMode(NeutralModeValue.Brake)
-            rightMotor.setNeutralMode(NeutralModeValue.Brake)
-        }else{
-            leftMotor.setNeutralMode(NeutralModeValue.Coast)
-            rightMotor.setNeutralMode(NeutralModeValue.Coast)
-        }
+        leftMotor.setNeutralMode(NeutralModeValue.Coast)
+        rightMotor.setNeutralMode(NeutralModeValue.Coast)
     }
 
     companion object Constants {
-        val PROFILE_ACCELERATION = 50.0
-        val PROFILE_JERK = 0.0
-        val PROFILE_VELOCITY = 350.inchesPerSecond.toAngular(1.meters)
-        val PID_GAINS = PIDGains(5.0, 0.0, 0.0)
-        val ROTOR_TO_MECHANISM_GEAR_RATIO = 3.0
-        val SPOOL_RADIUS = 0.0.meters
-        val MAX_HEIGHT = 1.meters
+        val PROFILE_ACCELERATION = 20.0
+        val PROFILE_JERK = 10.0
+        val PROFILE_VELOCITY = 200.rotationsPerSecond
+        val PID_GAINS = PIDGains(200.0, 0.0, 0.0)
+        val ROTOR_TO_MECHANISM_GEAR_RATIO = 405.0 / 64.0
+        val SPOOL_RADIUS = (5.0).inches
+        val MAX_HEIGHT = 75.0.inches
         val MIN_HEIGHT = 0.meters
-        val MAX_FORWARD_EXTENSION = 1.meters
+        val MAX_FORWARD_EXTENSION = 17.097.inches
         val ELEVATOR_SLOPE = MAX_FORWARD_EXTENSION / MAX_HEIGHT
     }
 }

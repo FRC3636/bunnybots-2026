@@ -1,12 +1,8 @@
 package com.frcteam3636.bunnybots26.subsystems.pivot
-import com.ctre.phoenix6.configs.CANcoderConfiguration
 import com.ctre.phoenix6.configs.TalonFXConfiguration
 import com.ctre.phoenix6.controls.MotionMagicVoltage
-import com.ctre.phoenix6.signals.FeedbackSensorSourceValue
 import com.ctre.phoenix6.signals.InvertedValue
 import com.ctre.phoenix6.signals.NeutralModeValue
-import com.ctre.phoenix6.signals.SensorDirectionValue
-import com.frcteam3636.bunnybots26.CANcoder
 import com.frcteam3636.bunnybots26.CTREDeviceId
 import com.frcteam3636.bunnybots26.TalonFX
 import com.frcteam3636.bunnybots26.utils.math.*
@@ -33,15 +29,16 @@ interface PivotIO{
     fun setSpeed(percentage: Double)
     fun setVoltage(volts: Voltage)
     fun updateInputs(inputs: PivotInputs)
+    fun goToPivotAngle(angle: Angle)
     fun setPivotAngle(angle: Angle)
-    fun zeroEncoder()
+
 }
 
 class PivotIOReal : PivotIO{
     var setPoint = 0.0.degrees
     private val positionControl = MotionMagicVoltage(0.0)
 
-    private val pivotMotor = TalonFX(CTREDeviceId.PivotEncoder).apply {
+    private val pivotMotor = TalonFX(CTREDeviceId.IntakePivotMotor).apply {
         configurator.apply(TalonFXConfiguration().apply {
             Slot0.apply {
                 pidGains = PID_GAINS
@@ -54,10 +51,7 @@ class PivotIOReal : PivotIO{
             }
 
             Feedback.apply {
-                FeedbackSensorSource = FeedbackSensorSourceValue.RemoteCANcoder
-                FeedbackRemoteSensorID = CTREDeviceId.PivotEncoder.num
-                SensorToMechanismRatio = ENCODER_TO_PIVOT_GEAR_RATIO
-                RotorToSensorRatio = MOTOR_TO_ENCODER_GEAR_RATIO
+                SensorToMechanismRatio = Motor_TO_PIVOT_GEAR_RATIO
             }
 
             MotorOutput.apply {
@@ -68,19 +62,19 @@ class PivotIOReal : PivotIO{
         })
     }
 
-    private val encoder = CANcoder(CTREDeviceId.PivotEncoder).apply {
-        configurator.apply(
-            CANcoderConfiguration().apply {
-                MagnetSensor.apply {
-                    SensorDirection = SensorDirectionValue.Clockwise_Positive
-                    AbsoluteSensorDiscontinuityPoint = DISCONTINUITY_POINT
-                    MagnetOffset = MAGNET_OFFSET
-                }
-            }
-
-        )
-        setPosition(0.0)
-    }
+//    private val encoder = CANcoder(CTREDeviceId.PivotEncoder).apply {
+//        configurator.apply(
+//            CANcoderConfiguration().apply {
+//                MagnetSensor.apply {
+//                    SensorDirection = SensorDirectionValue.Clockwise_Positive
+//                    AbsoluteSensorDiscontinuityPoint = DISCONTINUITY_POINT
+//                    MagnetOffset = MAGNET_OFFSET
+//                }
+//            }
+//
+//        )
+//        setPosition(0.0)
+//    }
     override fun setSpeed(percentage: Double) {
        pivotMotor.set(percentage)
     }
@@ -90,41 +84,38 @@ class PivotIOReal : PivotIO{
     }
 
     override fun updateInputs(inputs: PivotInputs) {
-        inputs.voltage = pivotMotor.supplyVoltage.value
+        inputs.voltage = pivotMotor.motorVoltage.value
         inputs.current = pivotMotor.supplyCurrent.value
-        inputs.desiredAngle = setPoint
+        inputs.desiredAngle = setPoint.inDegrees().degrees
         inputs.pivotAngle = pivotMotor.position.value
     }
 
-    override fun setPivotAngle(angle: Angle) {
+    override fun goToPivotAngle(angle: Angle) {
         if(angle !in PIVOT_MIN..PIVOT_MAX){
             println("Bad Pivot angle: $angle")
             return
         }
         setPoint = angle
         Logger.recordOutput("Pivot Setpoint", angle)
-        pivotMotor.setControl(positionControl.withPosition(angle)
-            .withFeedForward(sin(pivotMotor.position.value.inRadians()) * GRAVITY_COMPENSATION_GAIN))
+        pivotMotor.setControl(positionControl.withPosition(angle))
     }
 
-    override fun zeroEncoder() {
-        encoder.setPosition(0.0.degrees)
+
+    override fun setPivotAngle(angle: Angle) {
+        pivotMotor.setPosition(angle)
+        println("Set PivotAngle: $angle")
     }
 
 
     companion object Constants {
-        val PID_GAINS = PIDGains(5.0,0.0,0.0)
-        val PROFILE_CRUISE_VELOCITY = 320.0.degreesPerSecond
-        val PROFILE_ACCELERATION = 400.degreesPerSecondPerSecond
-        val PROFILE_JERK = 20.0
+        val PID_GAINS = PIDGains(150.0,0.0,1.0)
+        val PROFILE_CRUISE_VELOCITY = 1000.0.degreesPerSecond
+        val PROFILE_ACCELERATION = 10000.degreesPerSecondPerSecond
+        val PROFILE_JERK = 150.0
         val PIVOT_MOTOR_DIRECTION = InvertedValue.Clockwise_Positive
-        val PIVOT_MAX = 2.0.degrees
+        val PIVOT_MAX = 180.degrees
         val PIVOT_MIN = 0.0.degrees
-        val GRAVITY_COMPENSATION_GAIN = 1.0
-        val ENCODER_TO_PIVOT_GEAR_RATIO = 1.0
-        val MOTOR_TO_ENCODER_GEAR_RATIO = 1.0
-        val DISCONTINUITY_POINT = 0.999
-        val MAGNET_OFFSET = 0.0
+        val Motor_TO_PIVOT_GEAR_RATIO = 2048.0 / 105.0
     }
 }
 
