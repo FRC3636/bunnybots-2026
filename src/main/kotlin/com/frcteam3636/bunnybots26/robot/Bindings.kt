@@ -7,9 +7,7 @@ import com.frcteam3636.bunnybots26.subsystems.elevator.Position
 import com.frcteam3636.bunnybots26.subsystems.manipulator.Manipulator
 import com.frcteam3636.bunnybots26.subsystems.pivot.Pivot
 import com.frcteam3636.bunnybots26.utils.math.degrees
-import com.frcteam3636.bunnybots26.utils.math.inches
 import com.revrobotics.util.StatusLogger
-import edu.wpi.first.math.geometry.Rotation2d
 import edu.wpi.first.wpilibj2.command.Commands
 import edu.wpi.first.wpilibj2.command.button.CommandJoystick
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController
@@ -29,27 +27,8 @@ fun configureBindings() {
 
     /* main bindings */
 
-//    joystickRight.button(1).whileTrue(
-//        Elevator.goToPosition(Position.ScoreHigh)
-//    )
-
-//    joystickLeft.button(1).whileTrue(
-//        Elevator.goToPosition(Position.ScoreLow)
-//    )
-//
-//
-//    joystickRight.button(10).onTrue(
-//        Elevator.runHoming()
-//    )
-//
-//    joystickRight.button(9).onTrue(
-//        Elevator.setBrakeMode(true).ignoringDisable(true)
-//    )
-
-
-
     joystickLeft.button(1).whileTrue(
-        Drivetrain.alignToClosestPOIObjectDetected() //TODO(): Elevator distance forward based align logic
+        Drivetrain.alignToClosestPOIObjectDetected()
     )
     joystickLeft.button(2).whileTrue(
         Drivetrain.autoIntake()
@@ -66,8 +45,8 @@ fun configureBindings() {
             Elevator.goToPosition(Position.IntakeHigh),
         )
     )
-    controller.rightBumper().whileTrue(
-        Elevator.goToSetpoint()
+    controller.rightTrigger().whileTrue(
+        Elevator.goToStoredSetpoint()
     )
     controller.y().onTrue(
         Commands.runOnce(
@@ -101,15 +80,8 @@ fun configureBindings() {
 //            Drivetrain.zeroGyro()
 //        ).ignoringDisable(true)
 //    )
-//
-//    controller.y().onTrue(
-//        Commands.sequence(
-//            Commands.runOnce( { println("Zeroing Gyro.") } ),
-//            Drivetrain.zeroGyro(offset = Rotation2d.k180deg)
-//        ).ignoringDisable(true)
-//    )
 
-    joystickLeft.button(8).onTrue(
+    joystickRight.button(8).onTrue(
         Commands.sequence(
             Commands.runOnce( { println("Zeroing Gyro.") } ),
             Drivetrain.zeroGyro()
@@ -120,7 +92,7 @@ fun configureBindings() {
         Commands.sequence(
             Commands.runOnce( { println("Pre-match Zeroing.") } ),
             Drivetrain.zeroGyro(),
-            Elevator.runHoming(),
+            Elevator.zero(),
             Pivot.setPivotAngle(0.0.degrees),
         ).ignoringDisable(true)
     )
