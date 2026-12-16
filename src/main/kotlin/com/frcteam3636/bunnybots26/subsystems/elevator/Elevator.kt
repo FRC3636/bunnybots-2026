@@ -18,7 +18,7 @@ object Elevator : Subsystem {
     val inputs = LoggedElevatorInputs()
 
     var currentSetpoint = Position.Stowed
-    var nextSetpoint = Position.ScoreLow
+    var nextScoringSetpoint = Position.ScoreHigh
 
     override fun periodic() {
         io.updateInputs(inputs)
@@ -30,9 +30,9 @@ object Elevator : Subsystem {
         io.runToHeight(position.height)
     }, Elevator)
 
-    fun goToStoredSetpoint(): Command = Commands.run({
-        currentSetpoint = nextSetpoint
-        io.runToHeight(nextSetpoint.height)
+    fun goToScoreSetpoint(): Command = Commands.run({
+        currentSetpoint = nextScoringSetpoint
+        io.runToHeight(nextScoringSetpoint.height)
     }, Elevator)
 
     fun stow(): Command = Commands.run({
@@ -51,10 +51,10 @@ object Elevator : Subsystem {
 }
 
 enum class Position(val height: Distance){
-    Stowed(0.meters),
-    IntakeHigh(30.inches),
-    ScoreLow(0.5.meters),
-    ScoreHigh(74.inches),;
+    Stowed(10.inches),
+    IntakeHigh(27.inches),
+    IntakeLow(0.2.inches),
+    ScoreHigh(76.inches),;
 
     fun getDistanceForward(): Distance {
         return this.height * ElevatorIOReal.ELEVATOR_SLOPE

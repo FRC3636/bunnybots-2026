@@ -18,8 +18,13 @@ object Manipulator : Subsystem {
     private val inputs = LoggedManipulatorInputs()
 
     fun intake(): Command = runEnd(
-        { io.setVoltage(4.0.volts) },
-        { io.setVoltage(0.0.volts) }
+        { io.setVoltage(4.volts) },
+        { io.setVoltage(0.volts) }
+    )
+
+    fun hold(): Command = runEnd(
+        { io.setVoltage(3.5.volts) },
+        { io.setVoltage(0.volts) }
     )
 
     fun outtake(): Command = runEnd(

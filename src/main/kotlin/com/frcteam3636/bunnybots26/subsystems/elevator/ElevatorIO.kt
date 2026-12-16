@@ -42,6 +42,7 @@ class ElevatorIOReal : ElevatorIO {
     var motorConfig = TalonFXConfiguration().apply {
         Slot0.apply {
             pidGains = PID_GAINS
+            kG = GRAVVITY_GAIN
         }
         Feedback.apply {
             SensorToMechanismRatio = ROTOR_TO_MECHANISM_GEAR_RATIO
@@ -55,11 +56,11 @@ class ElevatorIOReal : ElevatorIO {
             Inverted = InvertedValue.Clockwise_Positive
             NeutralMode = NeutralModeValue.Coast
         }
-        CurrentLimits.apply {
-            SupplyCurrentLimit = 40.0
-            SupplyCurrentLowerLimit = 30.0
-            SupplyCurrentLowerTime = 1.0
-        }
+//        CurrentLimits.apply {
+//            SupplyCurrentLimit = 40.0
+//            SupplyCurrentLowerLimit = 30.0
+//            SupplyCurrentLowerTime = 1.0
+//        }
     }
 
     var setPoint = 0.0.meters
@@ -90,9 +91,9 @@ class ElevatorIOReal : ElevatorIO {
         inputs.leftMotorPosition = leftMotor.position.value
         inputs.rightMotorPosition = rightMotor.position.value
         inputs.height = inputs.leftMotorPosition.toLinear(SPOOL_RADIUS)
-        inputs.setpoint = setPoint
-        inputs.leftMotorVoltage = leftMotor.supplyVoltage.value
-        inputs.rightMotorVoltage = rightMotor.supplyVoltage.value
+        inputs.setpoint = currentSetpoint.height
+        inputs.leftMotorVoltage = leftMotor.motorVoltage.value
+        inputs.rightMotorVoltage = rightMotor.motorVoltage.value
         inputs.isBlocked = inputs.leftMotorCurrent > CURRENT_LIMIT || inputs.rightMotorCurrent > CURRENT_LIMIT
         inputs.isAtTarget = abs(inputs.height.inMeters() - currentSetpoint.height.inMeters()) < ELEVATOR_TOLERANCE.inMeters()
     }
@@ -127,18 +128,19 @@ class ElevatorIOReal : ElevatorIO {
     }
 
     companion object Constants {
-        val PROFILE_ACCELERATION = 20.0
-        val PROFILE_JERK = 10.0
-        val PROFILE_VELOCITY = 200.rotationsPerSecond
-        val PID_GAINS = PIDGains(200.0, 0.0, 0.0)
-        val ROTOR_TO_MECHANISM_GEAR_RATIO = 405.0 / 64.0
+        val PID_GAINS = PIDGains(10.0, 0.0, 0.0)
+        const val ROTOR_TO_MECHANISM_GEAR_RATIO = 405.0 / 64.0
         val SPOOL_RADIUS = (5.0).inches
-        val MAX_HEIGHT = 75.0.inches
+        const val PROFILE_ACCELERATION = 50.0
+        const val PROFILE_JERK = 0.0
+        val PROFILE_VELOCITY = 100.inchesPerSecond.toAngular(SPOOL_RADIUS)
+        val MAX_HEIGHT = 76.5.inches
         val MIN_HEIGHT = 0.meters
         val MAX_FORWARD_EXTENSION = 17.097.inches
         val ELEVATOR_SLOPE = MAX_FORWARD_EXTENSION / MAX_HEIGHT
         val ELEVATOR_TOLERANCE = 0.75.inches
         val CURRENT_LIMIT = 10.amps
+        val GRAVVITY_GAIN = 1.5
     }
 }
 

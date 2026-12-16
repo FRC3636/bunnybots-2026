@@ -198,7 +198,7 @@ object Drivetrain : Subsystem {
     }, emptySet())
 
     fun alignToClosestPOIObjectDetected(): Command = Commands.defer({
-        val distance = Elevator.nextSetpoint.getDistanceForward()
+        val distance = Elevator.nextScoringSetpoint.getDistanceForward()
         val towers = PoseEstimator.photonVisionInputs.targets.filter { it.pose.z >= 15.inches.inMeters() } // .filter { TargetType.isConeTower(it.type) }
         val alignTarget = towers.minByOrNull { PoseEstimator.inputs.estimatedPose.translation.getDistance(it.pose.translation.toTranslation2d()) }
         when (alignTarget) {

@@ -3,6 +3,7 @@ package com.frcteam3636.bunnybots26.subsystems.pivot
 import com.frcteam3636.bunnybots26.robot.Robot
 import com.frcteam3636.bunnybots26.utils.math.degrees
 import com.frcteam3636.bunnybots26.utils.math.inDegrees
+import com.frcteam3636.bunnybots26.utils.math.radians
 import com.frcteam3636.bunnybots26.utils.math.volts
 import edu.wpi.first.units.measure.Angle
 import edu.wpi.first.units.measure.Voltage
@@ -48,7 +49,7 @@ object Pivot : Subsystem{
     enum class Position(val angle: Angle){
         Stowed(0.0.degrees),
         IntakeLow(75.0.degrees),
-        IntakeHigh(44.7.degrees),
+        IntakeHigh(0.918.radians),
         Score(0.0.degrees),
     }
 }
