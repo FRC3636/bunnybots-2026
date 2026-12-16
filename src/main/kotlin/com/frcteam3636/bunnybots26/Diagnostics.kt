@@ -23,6 +23,12 @@ object Diagnostics {
         object LimelightDisconnected :
             RobotAlert("Failed to connect to one or more LimeLights, vision will be impaired.")
 
+        object PhotonCameraDisconnected :
+            RobotAlert("Failed to connect to Photon Vision")
+
+        object UnconfiguredPhotonCamera :
+            RobotAlert("Photon Vision is unconfigured")
+
         object DubiousAutoChoice :
             RobotAlert(
                 "There is no auto selected. Are you absolutely sure you **do not** want to run an auto?",
@@ -121,6 +127,14 @@ object Diagnostics {
 
         if (!PoseEstimator.inputs.allCamerasConnected) {
             reportAlert(RobotAlert.LimelightDisconnected)
+        }
+
+        if(!PoseEstimator.photonCamera.camera.isConnected){
+            reportAlert(RobotAlert.PhotonCameraDisconnected)
+        }
+
+        if(!PoseEstimator.photonCamera.configured){
+            reportAlert(RobotAlert.UnconfiguredPhotonCamera)
         }
 
         if (!Robot.statusSignals.isAllGood) {
