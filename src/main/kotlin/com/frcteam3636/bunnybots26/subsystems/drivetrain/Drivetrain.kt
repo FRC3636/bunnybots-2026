@@ -9,8 +9,8 @@ import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.BR
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.DRIVE_BASE_RADIUS
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain.Constants.MODULE_POSITIONS
 import com.frcteam3636.bunnybots26.subsystems.elevator.Elevator
-import com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator.PhotonObjectPoseProvider
-import com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator.TargetType
+import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PhotonObjectPoseProvider
+import com.frcteam3636.bunnybots26.subsystems.poseEstimator.TargetType
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
 import com.frcteam3636.bunnybots26.utils.autos.APTargetWithTolerance
 import com.frcteam3636.bunnybots26.utils.autos.flipTargetHorizontal
@@ -199,7 +199,7 @@ object Drivetrain : Subsystem {
 
     fun alignToClosestPOIObjectDetected(): Command = Commands.defer({
         val distance = Elevator.nextScoringSetpoint.getDistanceForward()
-        val towers = PoseEstimator.photonVisionInputs.targets.filter { it.pose.z >= 15.inches.inMeters() } // .filter { TargetType.isConeTower(it.type) }
+        val towers = PoseEstimator.photonVisionInputs.targets.filter{ TargetType.isOpposingTarget(it.type)}
         val alignTarget = towers.minByOrNull { PoseEstimator.inputs.estimatedPose.translation.getDistance(it.pose.translation.toTranslation2d()) }
         when (alignTarget) {
             null -> alignToClosestPOI(distance)
@@ -211,7 +211,7 @@ object Drivetrain : Subsystem {
 
         val distance = 2.inches
 
-        val cones = PoseEstimator.photonVisionInputs.targets.filter { TargetType.isAllianceTarget(it.type) }
+        val cones = PoseEstimator.photonVisionInputs.targets.filter { !TargetType.isOpposingTarget(it.type) && it.pose.z < 15.inches.inMeters() }
         val alignTarget = cones.minByOrNull { PoseEstimator.inputs.estimatedPose.translation.getDistance(it.pose.translation.toTranslation2d()) }
         when (alignTarget) {
             null -> stop()

@@ -1,8 +1,7 @@
 package com.frcteam3636.bunnybots26.subsystems.poseEstimator
 
 import com.frcteam3636.bunnybots26.robot.Robot
-import com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator.LoggedObjectPoseProviderInputs
-import com.frcteam3636.bunnybots26.subsystems.objectPoseEstimator.PhotonObjectPoseProvider
+import com.frcteam3636.bunnybots26.subsystems.poseEstimator.LoggedObjectPoseProviderInputs
 import com.frcteam3636.bunnybots26.utils.math.inches
 import edu.wpi.first.apriltag.AprilTagFieldLayout
 import edu.wpi.first.math.geometry.Pose2d
@@ -27,12 +26,18 @@ object PoseEstimator : Subsystem {
     val inputs = LoggedPoseEstimatorInputs()
     val photonVisionInputs = LoggedObjectPoseProviderInputs()
     val FIELD_LAYOUT: AprilTagFieldLayout = AprilTagFieldLayout(Filesystem.getDeployDirectory().path + "/2026-bunnybots-v1.json")
-
+    var hb = 0;
 
     override fun periodic() {
         io.clearVisionMeasurementData(inputs)
         io.updateInputs(inputs)
         photonCamera.updateInputs(photonVisionInputs)
+        hb++
+
+        if(hb % 100 == 0){
+            photonCamera.camera.takeInputSnapshot()
+        }
+
 
         Logger.processInputs("Vision", inputs)
         Logger.processInputs("Object Detection", photonVisionInputs)
