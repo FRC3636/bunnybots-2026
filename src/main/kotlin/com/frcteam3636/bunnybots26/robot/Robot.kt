@@ -3,7 +3,7 @@ package com.frcteam3636.bunnybots26.robot
 import com.ctre.phoenix6.CANBus
 import com.ctre.phoenix6.SignalLogger
 import com.ctre.phoenix6.StatusSignalCollection
-import com.frcteam3636.bunnybots26.AutoModes
+import com.frcteam3636.bunnybots26.Dashboard.AutoModes
 import com.frcteam3636.bunnybots26.Dashboard
 import com.frcteam3636.bunnybots26.Diagnostics
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Cool
@@ -55,7 +55,7 @@ import kotlin.jvm.optionals.getOrNull
 object Robot : LoggedRobot() {
 
     private var autoCommand: Command? = Commands.none()
-    private var lastSelectedAuto = AutoModes.None
+    private var lastSelectedAuto = Dashboard.AutoModes.None
 
     private val rioCANBus = CANBus("rio")
     private val canivore = CANBus("*")
@@ -95,7 +95,6 @@ object Robot : LoggedRobot() {
         configureAutos()
         configureBindings()
         configureDashboard()
-        Dashboard.initialize()
 
         statusSignals.addSignals(*Drivetrain.signals)
 
@@ -166,6 +165,7 @@ object Robot : LoggedRobot() {
         Manipulator.register()
         PoseEstimator.register()
         Elevator.register()
+        Dashboard.register()
     }
 
     /** Expose commands for autonomous routines to use and display an auto picker in Shuffleboard. */
