@@ -38,5 +38,7 @@ object Dashboard : Subsystem {
         None("None"),
         Test("Test"),
         Cool("Cool"),
+        ScoreTwoRight("Score Two (Right)"),
+        ScoreTwoLeft("Score Two (Left)"),
     }
 }

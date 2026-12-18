@@ -38,7 +38,7 @@ class ManipulatorIOReal : ManipulatorIO {
     }
 
     override fun updateInputs(inputs: ManipulatorInputs) {
-        inputs.manipulatorMotorVoltage = manipulatorMotor.supplyVoltage.value
+        inputs.manipulatorMotorVoltage = manipulatorMotor.motorVoltage.value
         inputs.manipulatorMotorCurrent = manipulatorMotor.supplyCurrent.value
         inputs.manipulatorMotorVelocity = manipulatorMotor.velocity.value
     }

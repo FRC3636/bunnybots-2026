@@ -8,6 +8,7 @@ import com.frcteam3636.bunnybots26.Dashboard
 import com.frcteam3636.bunnybots26.Diagnostics
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Cool
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Drivetrain
+import com.frcteam3636.bunnybots26.subsystems.drivetrain.ScoreTwo
 import com.frcteam3636.bunnybots26.subsystems.drivetrain.Test
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
 import com.frcteam3636.bunnybots26.subsystems.elevator.Elevator
@@ -186,6 +187,8 @@ object Robot : LoggedRobot() {
                 AutoModes.None -> Commands.none()
                 AutoModes.Test -> Test.getPath(true, false)
                 AutoModes.Cool -> Cool.getPath(false, false)
+                AutoModes.ScoreTwoRight -> ScoreTwo.getPath(!flipH, flipToSide(PoseEstimator.FieldSide.Left))
+                AutoModes.ScoreTwoLeft -> ScoreTwo.getPath(!flipH, flipToSide(PoseEstimator.FieldSide.Right))
             }
         }
     }

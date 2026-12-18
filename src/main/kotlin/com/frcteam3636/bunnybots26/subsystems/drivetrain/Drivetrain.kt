@@ -122,8 +122,8 @@ object Drivetrain : Subsystem {
 
     val autoPilotConstraints: APConstraints =
         APConstraints()
-            .withVelocity(6.0) // slow constants for testing (very slow)
-            .withAcceleration(15.0)
+            .withVelocity(150.0)
+            .withAcceleration(60.0)
             .withJerk(100.0)
 
     val autoPilotProfile: APProfile =
@@ -148,7 +148,6 @@ object Drivetrain : Subsystem {
                 true -> ChassisSpeeds(0.0, 0.0, inputs.chassisSpeeds.omegaRadiansPerSecond)
                 else -> inputs.chassisSpeeds
             }
-            autoPilot = Autopilot(autoPilotProfile.withErrorXY(target.tolerance))
             val output = autoPilot.calculate(PoseEstimator.inputs.estimatedPose, chassisSpeedsForAutopilot, target)
             val rotationOutput =
                 autoPilotRotationPID.calculate(

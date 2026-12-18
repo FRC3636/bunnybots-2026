@@ -56,11 +56,9 @@ class ElevatorIOReal : ElevatorIO {
             Inverted = InvertedValue.Clockwise_Positive
             NeutralMode = NeutralModeValue.Coast
         }
-//        CurrentLimits.apply {
-//            SupplyCurrentLimit = 40.0
-//            SupplyCurrentLowerLimit = 30.0
-//            SupplyCurrentLowerTime = 1.0
-//        }
+        CurrentLimits.apply {
+            SupplyCurrentLimit = 55.0
+        }
     }
 
     var setPoint = 0.0.meters
@@ -128,19 +126,19 @@ class ElevatorIOReal : ElevatorIO {
     }
 
     companion object Constants {
-        val PID_GAINS = PIDGains(10.0, 0.0, 0.0)
+        val PID_GAINS = PIDGains(12.5, 0.0, 0.0)
         const val ROTOR_TO_MECHANISM_GEAR_RATIO = 405.0 / 64.0
         val SPOOL_RADIUS = (5.0).inches
         const val PROFILE_ACCELERATION = 50.0
         const val PROFILE_JERK = 0.0
         val PROFILE_VELOCITY = 100.inchesPerSecond.toAngular(SPOOL_RADIUS)
-        val MAX_HEIGHT = 76.5.inches
+        val MAX_HEIGHT = 1.901.meters + 1.inches
         val MIN_HEIGHT = 0.meters
         val MAX_FORWARD_EXTENSION = 17.097.inches
         val ELEVATOR_SLOPE = MAX_FORWARD_EXTENSION / MAX_HEIGHT
         val ELEVATOR_TOLERANCE = 0.75.inches
         val CURRENT_LIMIT = 10.amps
-        val GRAVVITY_GAIN = 1.5
+        val GRAVVITY_GAIN = 0.7
     }
 }
 

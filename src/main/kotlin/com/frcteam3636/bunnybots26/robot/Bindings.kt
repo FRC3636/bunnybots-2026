@@ -63,6 +63,22 @@ fun configureBindings() {
         )
     )
 
+    controller.rightBumper().whileTrue(
+        Commands.parallel(
+            Manipulator.intake(),
+            Elevator.goToPosition(Position.Knock),
+            Pivot.goToPivotPosition(Pivot.Position.Knock)
+        )
+    )
+
+    controller.povUp().onTrue(Elevator.increaseOffset())
+    controller.povDown().onTrue(Elevator.decreaseOffset())
+    controller.a().whileTrue(Commands.runEnd({
+        Pivot.offset = controller.leftX.degrees * 30.0
+    }, {
+        Pivot.offset = 0.degrees
+    }))
+
     /*  default commands   */
 
     Drivetrain.defaultCommand = Drivetrain.driveWithJoysticks (

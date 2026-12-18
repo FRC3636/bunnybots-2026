@@ -1,15 +1,22 @@
 package com.frcteam3636.bunnybots26.subsystems.drivetrain
 
+import com.frcteam3636.bunnybots26.subsystems.elevator.Elevator
+import com.frcteam3636.bunnybots26.subsystems.elevator.Position
+import com.frcteam3636.bunnybots26.subsystems.manipulator.Manipulator
+import com.frcteam3636.bunnybots26.subsystems.pivot.Pivot
 import com.frcteam3636.bunnybots26.subsystems.poseEstimator.PoseEstimator
 import com.frcteam3636.bunnybots26.utils.autos.APTargetWithTolerance
 import com.frcteam3636.bunnybots26.utils.autos.flipTarget
+import com.frcteam3636.bunnybots26.utils.math.inches
 import com.frcteam3636.bunnybots26.utils.math.meters
 import com.frcteam3636.bunnybots26.utils.math.radians
+import com.frcteam3636.bunnybots26.utils.math.seconds
 import edu.wpi.first.math.geometry.Pose2d
 import edu.wpi.first.math.geometry.Rotation2d
 import edu.wpi.first.wpilibj2.command.Command
 import edu.wpi.first.wpilibj2.command.Commands
 import edu.wpi.first.wpilibj2.command.Commands.runOnce
+import kotlin.math.PI
 
 interface Auto {
     fun getPath(flipH: Boolean, flipV: Boolean): Command
@@ -46,6 +53,50 @@ object Cool: Auto {
         Target4(APTargetWithTolerance(Pose2d(5.7135.meters, 1.3494.meters, Rotation2d((0.5842+3.14).radians)))),
         Target5(APTargetWithTolerance(Pose2d(8.1973.meters, 1.3135.meters, Rotation2d((1.7331+3.14).radians)))),
         Target6(APTargetWithTolerance(Pose2d(12.2662.meters, 1.9613.meters, Rotation2d((2.1584+3.14).radians))))
+    }
+}
+
+fun autoScore(): Command = Commands.sequence(
+    Commands.sequence(
+        Drivetrain.alignToClosestPOI(32.inches),
+        Commands.parallel(
+            Pivot.goToPivotPosition(Pivot.Position.Score),
+            Elevator.goToPosition(Position.ScoreHigh),
+        ).withTimeout(1.seconds),
+        Commands.parallel(
+            Drivetrain.alignToClosestPOI(28.inches),
+            Pivot.goToPivotPosition(Pivot.Position.Score),
+            Elevator.goToPosition(Position.ScoreHigh),
+            Commands.waitSeconds(1.0).andThen(
+                Manipulator.outtake()
+            )
+        ).withTimeout(1.seconds)
+    )
+)
+
+fun autoIntake(): Command = Commands.parallel(
+    Pivot.goToPivotPosition(Pivot.Position.IntakeHigh),
+    Elevator.goToPosition(Position.IntakeHigh),
+    Manipulator.intake()
+).withTimeout(2.seconds)
+
+object ScoreTwo: Auto {
+    override fun getPath(flipH: Boolean, flipV: Boolean): Command = Commands.sequence (
+        Drivetrain.alignAndFlip(Targets.Start.target, flipH, flipV),
+        Drivetrain.alignAndFlip(Targets.Score.target, flipH, flipV),
+        autoScore(),
+        Drivetrain.alignAndFlip(Targets.Intake.target, flipH, flipV),
+        autoIntake(),
+        Drivetrain.alignAndFlip(Targets.BackToScore.target, flipH, flipV),
+        Drivetrain.alignAndFlip(Targets.Score.target, flipH, flipV),
+        autoScore(),
+    )
+
+    enum class Targets(val target: APTargetWithTolerance) {
+        Start(APTargetWithTolerance(Pose2d(10.926321442955654.meters, 7.575318666258967.meters, Rotation2d(0.radians)))),
+        Score(APTargetWithTolerance(Pose2d(11.316818517084144.meters, 6.869461062768474.meters, Rotation2d(-2.540989284125161.radians + PI.radians)))),
+        Intake(APTargetWithTolerance(Pose2d(10.225928976487097.meters, 5.681752627831885.meters, Rotation2d(PI.radians)))),
+        BackToScore(APTargetWithTolerance(Pose2d(10.320883451291936.meters, 6.461821694810278.meters, Rotation2d(1.4696440220299267.radians + PI.radians)))),
     }
 }
 
