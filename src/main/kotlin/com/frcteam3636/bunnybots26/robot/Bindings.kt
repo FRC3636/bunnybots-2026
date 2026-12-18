@@ -58,6 +58,7 @@ fun configureBindings() {
 
     controller.rightTrigger().whileTrue(
         Commands.parallel(
+            Manipulator.pullIn(),
             Elevator.goToPosition(Position.ScoreHigh),
             Pivot.goToPivotPosition(Pivot.Position.Score)
         )

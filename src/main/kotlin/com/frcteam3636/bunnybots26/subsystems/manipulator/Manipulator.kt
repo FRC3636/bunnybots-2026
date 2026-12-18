@@ -22,8 +22,12 @@ object Manipulator : Subsystem {
         { io.setVoltage(0.volts) }
     )
 
-    fun hold(): Command = runEnd(
-        { io.setVoltage(6.0.volts) },
+    fun hold(): Command = run {
+        io.setVoltage(4.5.volts)
+    }
+
+    fun pullIn(): Command = runEnd(
+        { io.setVoltage(6.volts) },
         { io.setVoltage(0.volts) }
     )
 

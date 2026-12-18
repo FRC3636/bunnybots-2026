@@ -26,6 +26,7 @@ import edu.wpi.first.math.kinematics.SwerveModuleState
 import edu.wpi.first.units.measure.Voltage
 import edu.wpi.first.wpilibj.DriverStation
 import edu.wpi.first.wpilibj2.command.CommandScheduler
+import edu.wpi.first.wpilibj2.command.Commands
 import org.team9432.annotation.Logged
 import kotlin.jvm.optionals.getOrNull
 import kotlin.math.*
@@ -175,7 +176,12 @@ class DrivetrainIOReal(override val modules: PerCorner<SwerveModule>) : Drivetra
 
         gyro.rotation = zeroPos + offset
 
-        CommandScheduler.getInstance().schedule(PoseEstimator.resetRotation(zeroPos + offset))
+        CommandScheduler.getInstance().schedule(
+            Commands.sequence(
+                Commands.waitSeconds(0.05),
+                PoseEstimator.resetRotation(zeroPos + offset)
+            )
+        )
     }
 
     override fun runCharacterization(voltage: Voltage, shouldSpin: Boolean, shouldStraight: Boolean) {
