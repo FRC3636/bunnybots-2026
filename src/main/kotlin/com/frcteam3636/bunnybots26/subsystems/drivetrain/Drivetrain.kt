@@ -128,8 +128,8 @@ object Drivetrain : Subsystem {
 
     val autoPilotProfile: APProfile =
         APProfile(autoPilotConstraints)
-//            .withErrorXY(10.centimeters) // This could be misleading because in alignWithAutopilot we override the value with the target's tolerance
-            .withErrorTheta(5.degrees)
+            .withErrorXY(10.centimeters) // This could be misleading because in alignWithAutopilot we override the value with the target's tolerance
+            .withErrorTheta(3.degrees)
 //            .withBeelineRadius(10.centimeters)
 
     var autoPilot = Autopilot(autoPilotProfile)
@@ -138,15 +138,15 @@ object Drivetrain : Subsystem {
 
 
     fun alignWithAutopilot(target: APTargetWithTolerance): Command = Commands.defer({
-        Commands.run({
+        run {
             val velocityVector = inputs.chassisSpeedsField.translation2dPerSecond.toVector()
             val vectorToTarget = (PoseEstimator.inputs.estimatedPose.translation - target.reference.translation).toVector()
             val offset = target.reference.translation - PoseEstimator.inputs.estimatedPose.translation // for logging
             // If we are moving away from the target, stop the robot immediately
-            val movingAway = vectorToTarget.dot(velocityVector) <= 0
+            val movingAway = vectorToTarget.dot(velocityVector) > 0
             val chassisSpeedsForAutopilot = when (movingAway) {
                 true -> ChassisSpeeds(0.0, 0.0, inputs.chassisSpeeds.omegaRadiansPerSecond)
-                else -> inputs.chassisSpeeds
+                else -> inputs.chassisSpeedsField
             }
             val output = autoPilot.calculate(PoseEstimator.inputs.estimatedPose, chassisSpeedsForAutopilot, target)
             val rotationOutput =
@@ -168,10 +168,10 @@ object Drivetrain : Subsystem {
             Logger.recordOutput("Drivetrain/Auto/RotationOutput", rotationOutput)
             Logger.recordOutput("Drivetrain/Auto/Target", target.reference)
             Logger.recordOutput("Drivetrain/Auto/TargetEndVelocity", target.velocity)
-        })
+        }
             .until { autoPilot.atTarget(PoseEstimator.inputs.estimatedPose, target) }
             .finallyDo { -> io.setDesiredStates(BRAKE_POSITION) }
-    }, emptySet())
+    }, setOf(this))
 
     fun autoAlignDistanceAway(targetPose: Translation2d, distance: Distance): Command = Commands.defer({
         val currentPose = PoseEstimator.inputs.estimatedPose
@@ -218,11 +218,15 @@ object Drivetrain : Subsystem {
         }
     }, emptySet())
 
-    fun alignAndFlip(target: APTarget, flipH: Boolean, flipV: Boolean): Command {
-        var transformedTarget = target
-        if (flipH) transformedTarget = flipTargetHorizontal(transformedTarget)
-        if (flipV) transformedTarget = flipTargetVertical(transformedTarget)
-        return alignWithAutopilot(APTargetWithTolerance(transformedTarget.reference))
+    fun alignAndFlip(target: APTargetWithTolerance, flipH: Boolean, flipV: Boolean): Command {
+        var transformed: APTarget = target
+        if (flipH) transformed = flipTargetHorizontal(transformed)
+        if (flipV) transformed = flipTargetVertical(transformed)
+        return alignWithAutopilot(
+            APTargetWithTolerance(transformed.reference).apply {
+                tolerance = target.tolerance
+            }
+        )
     }
 
 
