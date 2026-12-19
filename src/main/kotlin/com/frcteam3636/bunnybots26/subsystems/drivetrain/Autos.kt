@@ -70,19 +70,26 @@ fun autoScore(): Command = Commands.sequence(
             Commands.waitSeconds(1.0).andThen(
                 Manipulator.outtake()
             )
-        ).withTimeout(1.seconds)
+        ).withTimeout(3.seconds),
+        Commands.parallel(
+            Drivetrain.alignToClosestPOI(32.inches),
+            Elevator.goToPosition(Position.ScoreHigh),
+        ).withTimeout(1.seconds),
     )
 )
 
-fun autoIntake(): Command = Commands.parallel(
-    Pivot.goToPivotPosition(Pivot.Position.IntakeHigh),
-    Elevator.goToPosition(Position.IntakeHigh),
-    Manipulator.intake()
+fun autoIntake(): Command = Commands.race(
+    Commands.parallel(
+        Pivot.goToPivotPosition(Pivot.Position.IntakeHigh),
+        Elevator.goToPosition(Position.IntakeHigh),
+        Manipulator.intake(),
+    ),
+    Drivetrain.autoIntake()
 ).withTimeout(2.seconds)
 
 object ScoreTwo: Auto {
     override fun getPath(flipH: Boolean, flipV: Boolean): Command = Commands.sequence (
-        Drivetrain.alignAndFlip(Targets.Start.target, flipH, flipV),
+        resetOdom(Targets.Start.target, flipH, flipV),
         Drivetrain.alignAndFlip(Targets.Score.target, flipH, flipV),
         autoScore(),
         Drivetrain.alignAndFlip(Targets.Intake.target, flipH, flipV),
@@ -93,10 +100,10 @@ object ScoreTwo: Auto {
     )
 
     enum class Targets(val target: APTargetWithTolerance) {
-        Start(APTargetWithTolerance(Pose2d(10.926321442955654.meters, 7.575318666258967.meters, Rotation2d(0.radians)))),
-        Score(APTargetWithTolerance(Pose2d(11.316818517084144.meters, 6.869461062768474.meters, Rotation2d(-2.540989284125161.radians + PI.radians)))),
-        Intake(APTargetWithTolerance(Pose2d(10.225928976487097.meters, 5.681752627831885.meters, Rotation2d(PI.radians)))),
-        BackToScore(APTargetWithTolerance(Pose2d(10.320883451291936.meters, 6.461821694810278.meters, Rotation2d(1.4696440220299267.radians + PI.radians)))),
+        Start(APTargetWithTolerance(Pose2d(10.926.meters, 7.575.meters, Rotation2d(0.radians)))),
+        Score(APTargetWithTolerance(Pose2d(12.199.meters, 7.575.meters, Rotation2d(0.radians)))),
+        Intake(APTargetWithTolerance(Pose2d(10.634.meters, 6.141.meters, Rotation2d(0.859.radians + PI.radians)))),
+        BackToScore(APTargetWithTolerance(Pose2d(10.598.meters, 6.987.meters, Rotation2d(1.831.radians + PI.radians)))),
     }
 }
 

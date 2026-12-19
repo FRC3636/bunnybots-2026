@@ -25,16 +25,16 @@ fun configureBindings() {
 
     /* main bindings */
 
-    joystickLeft.button(1).whileTrue(
-        Drivetrain.alignToClosestPOI(28.inches)
-    )
-
 //    joystickLeft.button(1).whileTrue(
-//        Drivetrain.alignToClosestPOIObjectDetected()
+//        Drivetrain.alignToClosestPOI(28.inches)
 //    )
-//    joystickLeft.button(2).whileTrue(
-//        Drivetrain.autoIntake()
-//    )
+
+    joystickLeft.button(1).whileTrue(
+        Drivetrain.alignToClosestPOIObjectDetected()
+    )
+    joystickLeft.button(2).whileTrue(
+        Drivetrain.autoIntake()
+    )
 
     joystickRight.button(1).whileTrue(
         Manipulator.outtake()
@@ -58,7 +58,6 @@ fun configureBindings() {
 
     controller.rightTrigger().whileTrue(
         Commands.parallel(
-            Manipulator.pullIn(),
             Elevator.goToPosition(Position.ScoreHigh),
             Pivot.goToPivotPosition(Pivot.Position.Score)
         )

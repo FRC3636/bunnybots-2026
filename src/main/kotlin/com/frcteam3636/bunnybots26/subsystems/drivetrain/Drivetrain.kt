@@ -143,7 +143,7 @@ object Drivetrain : Subsystem {
             val vectorToTarget = (PoseEstimator.inputs.estimatedPose.translation - target.reference.translation).toVector()
             val offset = target.reference.translation - PoseEstimator.inputs.estimatedPose.translation // for logging
             // If we are moving away from the target, stop the robot immediately
-            val movingAway = vectorToTarget.dot(velocityVector) > 0
+            val movingAway = vectorToTarget.dot(velocityVector) < 0
             val chassisSpeedsForAutopilot = when (movingAway) {
                 true -> ChassisSpeeds(0.0, 0.0, inputs.chassisSpeeds.omegaRadiansPerSecond)
                 else -> inputs.chassisSpeedsField
@@ -197,8 +197,8 @@ object Drivetrain : Subsystem {
     }, emptySet())
 
     fun alignToClosestPOIObjectDetected(): Command = Commands.defer({
-        val distance = Elevator.nextScoringSetpoint.getDistanceForward()
-        val towers = PoseEstimator.photonVisionInputs.targets.filter{ TargetType.isOpposingTarget(it.type)}
+        val distance = 28.inches
+        val towers = PoseEstimator.photonVisionInputs.targets.filter { it.pose.z.meters > 15.inches}
         val alignTarget = towers.minByOrNull { PoseEstimator.inputs.estimatedPose.translation.getDistance(it.pose.translation.toTranslation2d()) }
         when (alignTarget) {
             null -> alignToClosestPOI(distance)
@@ -208,9 +208,9 @@ object Drivetrain : Subsystem {
 
     fun autoIntake(): Command = Commands.defer({
 
-        val distance = 2.inches
+        val distance = 0.inches
 
-        val cones = PoseEstimator.photonVisionInputs.targets.filter { !TargetType.isOpposingTarget(it.type) && it.pose.z < 15.inches.inMeters() }
+        val cones = PoseEstimator.photonVisionInputs.targets.filter { !TargetType.isOpposingTarget(it.type) && it.pose.z.meters < 15.inches }
         val alignTarget = cones.minByOrNull { PoseEstimator.inputs.estimatedPose.translation.getDistance(it.pose.translation.toTranslation2d()) }
         when (alignTarget) {
             null -> stop()
