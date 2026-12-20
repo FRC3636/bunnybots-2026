@@ -36,8 +36,6 @@ object Dashboard : Subsystem {
 
     enum class AutoModes(val autoName: String, val developerAuto: Boolean = false) {
         None("None"),
-        Test("Test"),
-        Cool("Cool"),
         ScoreTwoRight("Score Two (Right)"),
         ScoreTwoLeft("Score Two (Left)"),
     }

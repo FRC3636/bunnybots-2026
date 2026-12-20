@@ -13,9 +13,10 @@ import com.frcteam3636.bunnybots26.utils.math.radians
 import com.frcteam3636.bunnybots26.utils.math.seconds
 import edu.wpi.first.math.geometry.Pose2d
 import edu.wpi.first.math.geometry.Rotation2d
+import edu.wpi.first.wpilibj.DriverStation
 import edu.wpi.first.wpilibj2.command.Command
 import edu.wpi.first.wpilibj2.command.Commands
-import edu.wpi.first.wpilibj2.command.Commands.runOnce
+import kotlin.jvm.optionals.getOrNull
 import kotlin.math.PI
 
 interface Auto {
@@ -58,8 +59,12 @@ object Cool: Auto {
 
 fun autoScore(): Command = Commands.sequence(
     Commands.sequence(
-        Drivetrain.alignToClosestPOI(32.inches),
         Commands.parallel(
+            Manipulator.intake(),
+            Drivetrain.alignToClosestPOI(32.inches),
+        ),
+        Commands.parallel(
+            Manipulator.intake(),
             Pivot.goToPivotPosition(Pivot.Position.Score),
             Elevator.goToPosition(Position.ScoreHigh),
         ).withTimeout(1.seconds),
@@ -67,7 +72,7 @@ fun autoScore(): Command = Commands.sequence(
             Drivetrain.alignToClosestPOI(28.inches),
             Pivot.goToPivotPosition(Pivot.Position.Score),
             Elevator.goToPosition(Position.ScoreHigh),
-            Commands.waitSeconds(1.0).andThen(
+            Manipulator.intake().withTimeout(1.seconds).andThen(
                 Manipulator.outtake()
             )
         ).withTimeout(3.seconds),
@@ -75,6 +80,7 @@ fun autoScore(): Command = Commands.sequence(
             Drivetrain.alignToClosestPOI(32.inches),
             Elevator.goToPosition(Position.ScoreHigh),
         ).withTimeout(1.seconds),
+        Elevator.stow().withTimeout(0.2.seconds),
     )
 )
 
@@ -94,20 +100,32 @@ object ScoreTwo: Auto {
         autoScore(),
         Drivetrain.alignAndFlip(Targets.Intake.target, flipH, flipV),
         autoIntake(),
-        Drivetrain.alignAndFlip(Targets.BackToScore.target, flipH, flipV),
-        Drivetrain.alignAndFlip(Targets.Score.target, flipH, flipV),
+        Commands.parallel(
+            Manipulator.intake(),
+            Commands.sequence(
+                Drivetrain.alignAndFlip(Targets.Halfway.target, flipH, flipV),
+                Drivetrain.alignAndFlip(Targets.Score.target, flipH, flipV)
+            )
+        ),
         autoScore(),
     )
 
     enum class Targets(val target: APTargetWithTolerance) {
-        Start(APTargetWithTolerance(Pose2d(10.926.meters, 7.575.meters, Rotation2d(0.radians)))),
-        Score(APTargetWithTolerance(Pose2d(12.199.meters, 7.575.meters, Rotation2d(0.radians)))),
+        Start(APTargetWithTolerance(Pose2d(10.05.meters, 7.48.meters, Rotation2d(0.radians)))),
+        Score(APTargetWithTolerance(Pose2d(11.95.meters, 7.48.meters, Rotation2d(0.radians)))),
         Intake(APTargetWithTolerance(Pose2d(10.634.meters, 6.141.meters, Rotation2d(0.859.radians + PI.radians)))),
-        BackToScore(APTargetWithTolerance(Pose2d(10.598.meters, 6.987.meters, Rotation2d(1.831.radians + PI.radians)))),
+        Halfway(APTargetWithTolerance(Pose2d(10.598.meters, 6.987.meters, Rotation2d(1.831.radians + PI.radians)))),
     }
 }
 
-fun resetOdom(pose: APTargetWithTolerance,flipH: Boolean,flipV: Boolean): Command =
-    PoseEstimator.resetPose(
-        flipTarget(pose,flipH = flipH,flipV = flipV).reference
+fun resetOdom(pose: APTargetWithTolerance, flipH: Boolean, flipV: Boolean): Command {
+    val flipped = flipTarget(pose, flipH = flipH, flipV = flipV).reference
+    val allianceBase = when (DriverStation.getAlliance().getOrNull()) {
+        DriverStation.Alliance.Red -> Rotation2d.k180deg
+        else -> Rotation2d.kZero
+    }
+    return Commands.sequence(
+        PoseEstimator.resetPose(flipped),
+        Drivetrain.zeroGyro(offset = flipped.rotation - allianceBase),
     )
+}

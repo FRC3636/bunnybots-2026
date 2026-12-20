@@ -25,6 +25,8 @@ class ManipulatorIOReal : ManipulatorIO {
         configurator.apply(
             TalonFXConfiguration().apply {
                 MotorOutput.Inverted = InvertedValue.Clockwise_Positive
+//                CurrentLimits.StatorCurrentLimitEnable = true
+//                CurrentLimits.StatorCurrentLimit = 35.0
             }
         )
     }

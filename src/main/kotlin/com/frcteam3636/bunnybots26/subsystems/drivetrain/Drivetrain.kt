@@ -128,8 +128,8 @@ object Drivetrain : Subsystem {
 
     val autoPilotProfile: APProfile =
         APProfile(autoPilotConstraints)
-            .withErrorXY(10.centimeters) // This could be misleading because in alignWithAutopilot we override the value with the target's tolerance
-            .withErrorTheta(3.degrees)
+            .withErrorXY(12.centimeters) // This could be misleading because in alignWithAutopilot we override the value with the target's tolerance
+            .withErrorTheta(4.degrees)
 //            .withBeelineRadius(10.centimeters)
 
     var autoPilot = Autopilot(autoPilotProfile)
@@ -208,7 +208,7 @@ object Drivetrain : Subsystem {
 
     fun autoIntake(): Command = Commands.defer({
 
-        val distance = 0.inches
+        val distance = (-4).inches
 
         val cones = PoseEstimator.photonVisionInputs.targets.filter { !TargetType.isOpposingTarget(it.type) && it.pose.z.meters < 15.inches }
         val alignTarget = cones.minByOrNull { PoseEstimator.inputs.estimatedPose.translation.getDistance(it.pose.translation.toTranslation2d()) }
