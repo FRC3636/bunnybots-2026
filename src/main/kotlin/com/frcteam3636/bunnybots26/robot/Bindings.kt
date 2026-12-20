@@ -104,7 +104,7 @@ fun configureBindings() {
     joystickLeft.button(8).onTrue(
         Commands.sequence(
             Commands.runOnce( { println("Pre-match Zeroing.") } ),
-            Drivetrain.zeroGyro(),
+            Drivetrain.zeroGyro(isReversed = true),
             Elevator.zero(),
             Pivot.setPivotAngle(0.0.degrees),
         ).ignoringDisable(true)

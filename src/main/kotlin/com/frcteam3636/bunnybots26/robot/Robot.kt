@@ -185,10 +185,8 @@ object Robot : LoggedRobot() {
             lastSelectedAuto = selectedAuto
             autoCommand = when (selectedAuto) {
                 AutoModes.None -> Commands.none()
-                AutoModes.Test -> Test.getPath(true, false)
-                AutoModes.Cool -> Cool.getPath(false, false)
-                AutoModes.ScoreTwoRight -> ScoreTwo.getPath(!flipH, flipToSide(PoseEstimator.FieldSide.Left))
-                AutoModes.ScoreTwoLeft -> ScoreTwo.getPath(!flipH, flipToSide(PoseEstimator.FieldSide.Right))
+                AutoModes.ScoreTwoRight -> ScoreTwo.getPath(flipH = !flipH, flipV = flipToSide(PoseEstimator.FieldSide.Left))
+                AutoModes.ScoreTwoLeft -> ScoreTwo.getPath(flipH = !flipH, flipV = flipToSide(PoseEstimator.FieldSide.Right))
             }
         }
     }

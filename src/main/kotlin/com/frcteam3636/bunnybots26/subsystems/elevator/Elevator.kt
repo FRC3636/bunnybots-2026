@@ -54,11 +54,11 @@ object Elevator : Subsystem {
     )
 
     fun increaseOffset(): Command = Commands.runOnce(
-        { offset += 0.5.inches }
+        { offset += 0.25.inches }
     )
 
     fun decreaseOffset(): Command = Commands.runOnce(
-        { offset -= 0.5.inches }
+        { offset -= 0.25.inches }
     )
 
     fun resetOffset(): Command = Commands.runOnce(
